@@ -1,0 +1,2749 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MP-206 结构化订单 EM/EC 同步 - 交互原型 | 金马证券业务中台</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background-color: #f0f2f5;
+            color: #333;
+        }
+
+        .container { display: flex; height: 100vh; overflow: hidden; }
+
+        /* ===== 侧边栏 ===== */
+        .sidebar {
+            width: 220px;
+            background: linear-gradient(180deg, #001529 0%, #002140 100%);
+            display: flex; flex-direction: column;
+            box-shadow: 2px 0 8px rgba(0,0,0,0.15);
+            flex-shrink: 0;
+        }
+        .logo {
+            padding: 12px 16px; display: flex; align-items: center;
+            color: #fff; border-bottom: 1px solid rgba(255,255,255,0.1); min-height: 64px;
+        }
+        .logo-icon {
+            width: 40px; height: 40px; margin-right: 10px; flex-shrink: 0;
+            border-radius: 50%; overflow: hidden; background: #fff;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 7px; font-weight: 700; color: #C5A572;
+        }
+        .logo-text { font-size: 14px; font-weight: 500; line-height: 1.3; }
+        .logo-sub { font-size: 11px; opacity: 0.55; margin-top: 2px; }
+
+        .nav-menu { flex: 1; overflow-y: auto; padding: 8px 0; }
+        .nav-menu::-webkit-scrollbar { width: 4px; }
+        .nav-menu::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 2px; }
+        .nav-item {
+            padding: 11px 20px; cursor: pointer; display: flex; align-items: center;
+            color: rgba(255,255,255,0.65); transition: all 0.2s; font-size: 13.5px; position: relative;
+        }
+        .nav-item:hover { background: rgba(255,255,255,0.08); color: #fff; }
+        .nav-item.active { background: #1890ff; color: #fff; }
+        .nav-item.active::before {
+            content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: #fff;
+        }
+        .nav-icon { margin-right: 10px; font-size: 14px; width: 16px; text-align: center; flex-shrink: 0; }
+        .nav-arrow { margin-left: auto; color: rgba(255,255,255,0.45); font-size: 16px; transition: transform 0.2s; }
+        .nav-arrow.open { transform: rotate(90deg); }
+
+        .nav-sub-menu { background: rgba(0,0,0,0.12); }
+        .nav-sub-menu .nav-item { padding-left: 48px; font-size: 13px; }
+        .nav-sub-menu .nav-item.active { background: rgba(24,144,255,0.85); }
+        .nav-sub-menu .nav-item .nav-arrow { font-size: 14px; }
+
+        /* ===== 主内容 ===== */
+        .main-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+        .top-bar {
+            background: #fff; border-bottom: 1px solid #e8e8e8;
+            padding: 0 24px; height: 52px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+        }
+        .welcome { font-size: 13px; color: #666; }
+        .user-info { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #555; }
+        .user-avatar {
+            width: 32px; height: 32px; border-radius: 50%; background: #1890ff; color: #fff;
+            display: flex; align-items: center; justify-content: center; font-size: 12px;
+        }
+
+        .page-tabs {
+            background: #fff; border-bottom: 1px solid #e8e8e8;
+            padding: 0 16px; display: flex; gap: 0; overflow-x: auto; flex-shrink: 0;
+        }
+        .page-tab {
+            padding: 10px 16px; font-size: 13px; color: #666; cursor: pointer;
+            border-bottom: 2px solid transparent; white-space: nowrap;
+            display: flex; align-items: center; gap: 6px; transition: all 0.2s;
+        }
+        .page-tab:hover { color: #1890ff; }
+        .page-tab.active { color: #1890ff; border-bottom-color: #1890ff; }
+        .page-tab .close-tab {
+            font-size: 14px; color: #bbb; margin-left: 4px; border-radius: 50%;
+            width: 16px; height: 16px; display: flex; align-items: center; justify-content: center;
+        }
+        .page-tab .close-tab:hover { background: #f0f0f0; color: #666; }
+
+        .content { flex: 1; overflow-y: auto; padding: 20px 24px; background: #f0f2f5; }
+
+        /* ===== 通用组件 ===== */
+        .panel {
+            background: #fff; border-radius: 4px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+        }
+        .panel-body { padding: 20px 24px; }
+
+        .info-banner {
+            background: linear-gradient(90deg, #e6f7ff, #f0f9ff);
+            border: 1px solid #91d5ff; border-radius: 4px; padding: 12px 16px;
+            margin-bottom: 16px; font-size: 13px; color: #0050b3; line-height: 1.7;
+        }
+
+        .filter-section {
+            background: #fafafa; padding: 16px 20px; border-radius: 4px 4px 0 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px 24px;
+            align-items: end;
+        }
+        .filter-item { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+        .filter-label { font-size: 12px; color: #666; white-space: nowrap; }
+        .filter-input, .filter-select {
+            height: 32px; padding: 0 10px; border: 1px solid #d9d9d9; border-radius: 4px;
+            font-size: 13px; width: 100%; background: #fff;
+        }
+        .filter-input:focus, .filter-select:focus {
+            outline: none; border-color: #40a9ff; box-shadow: 0 0 0 2px rgba(24,144,255,0.15);
+        }
+        .filter-actions-row {
+            display: flex; justify-content: flex-end; align-items: center;
+            gap: 8px; margin-top: 12px; padding-top: 4px;
+        }
+        .btn-expand {
+            width: 32px; height: 32px; border: 1px solid #1890ff; background: #fff;
+            color: #1890ff; border-radius: 4px; cursor: pointer; font-size: 12px;
+            display: inline-flex; align-items: center; justify-content: center;
+            transition: all 0.2s;
+        }
+        .btn-expand:hover { background: #e6f7ff; }
+
+        .date-range { display: flex; align-items: center; gap: 6px; }
+        .date-range .filter-input { flex: 1; min-width: 0; }
+        .date-range-sep { color: #999; font-size: 12px; flex-shrink: 0; }
+
+        .filter-date-wrap {
+            display: flex; align-items: center; gap: 0;
+            border: 1px solid #d9d9d9; border-radius: 4px; background: #fff;
+            height: 32px; overflow: hidden;
+        }
+        .filter-date-wrap:focus-within { border-color: #40a9ff; box-shadow: 0 0 0 2px rgba(24,144,255,0.15); }
+        .filter-date-icon {
+            padding: 0 8px; color: #bfbfbf; font-size: 13px; flex-shrink: 0;
+            border-right: 1px solid #f0f0f0; height: 100%; display: flex; align-items: center;
+        }
+        .filter-date-input {
+            border: none !important; box-shadow: none !important; height: 30px; flex: 1; min-width: 0;
+        }
+        .filter-date-input:focus { outline: none; box-shadow: none !important; }
+
+        .btn {
+            height: 32px; padding: 0 16px; border-radius: 4px; font-size: 13px;
+            cursor: pointer; border: 1px solid transparent; transition: all 0.2s;
+            display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+        }
+        .btn-primary { background: #1890ff; color: #fff; border-color: #1890ff; }
+        .btn-primary:hover { background: #40a9ff; border-color: #40a9ff; }
+        .btn-default { background: #fff; color: #555; border-color: #d9d9d9; }
+        .btn-default:hover { color: #1890ff; border-color: #1890ff; }
+        .btn-link { background: none; border: none; color: #1890ff; padding: 0 4px; height: auto; cursor: pointer; }
+        .btn-link:hover { text-decoration: underline; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .toolbar { padding: 12px 20px; border-bottom: 1px solid #f0f0f0; display: flex; gap: 8px; flex-wrap: wrap; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        thead { background: #fafafa; }
+        th { padding: 10px 12px; text-align: left; font-weight: 600; color: #333; border-bottom: 1px solid #e8e8e8; white-space: nowrap; }
+        td { padding: 10px 12px; color: #555; border-bottom: 1px solid #f0f0f0; }
+        tbody tr:hover { background: #fafafa; }
+        .table-scroll { overflow-x: auto; }
+        .table-empty { text-align: center; color: #999; padding: 48px 12px !important; }
+
+        .pagination {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 12px 20px; border-top: 1px solid #f0f0f0; font-size: 13px; color: #666;
+        }
+        .pagination-controls { display: flex; gap: 4px; align-items: center; }
+        .page-btn {
+            min-width: 28px; height: 28px; border: 1px solid #d9d9d9; background: #fff;
+            border-radius: 2px; cursor: pointer; font-size: 13px;
+        }
+        .page-btn.active { background: #1890ff; color: #fff; border-color: #1890ff; }
+        .page-btn:disabled { color: #d9d9d9; cursor: not-allowed; }
+
+        .tag {
+            display: inline-block; padding: 1px 8px; border-radius: 2px; font-size: 12px;
+        }
+        .tag-blue { background: #e6f7ff; color: #096dd9; border: 1px solid #91d5ff; }
+        .tag-green { background: #f6ffed; color: #389e0d; border: 1px solid #b7eb8f; }
+        .status-done { color: #52c41a; }
+
+        .hidden { display: none !important; }
+        .page-view { display: none; }
+        .page-view.active { display: block; }
+
+        /* ===== 订单详情子标签 ===== */
+        .detail-sub-tabs {
+            display: flex; gap: 0; border-bottom: 1px solid #e8e8e8;
+            margin-bottom: 20px; background: #fff;
+        }
+        .detail-sub-tab {
+            padding: 12px 20px; font-size: 14px; color: #666; cursor: pointer;
+            border-bottom: 2px solid transparent; transition: all 0.2s;
+        }
+        .detail-sub-tab:hover { color: #1890ff; }
+        .detail-sub-tab.active { color: #1890ff; border-bottom-color: #1890ff; font-weight: 500; }
+
+        .detail-tab-panel { display: none; }
+        .detail-tab-panel.active { display: block; }
+
+        .section-title {
+            font-size: 14px; font-weight: 600; color: #333; margin-bottom: 16px;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .section-title .title-left { display: flex; align-items: center; gap: 4px; }
+        .required { color: #ff4d4f; margin-right: 2px; }
+
+        /* 基本信息表格 */
+        .info-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 24px; }
+        .info-table td {
+            border: 1px solid #e8e8e8; padding: 10px 14px; vertical-align: middle;
+        }
+        .info-table .label-cell {
+            background: #fafafa; color: #666; width: 140px; white-space: nowrap;
+        }
+        .info-table .value-cell { background: #fff; color: #333; }
+
+        /* 订单详情双栏 */
+        .order-detail-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+        .detail-kv-list { border: 1px solid #e8e8e8; border-radius: 4px; overflow: hidden; }
+        .detail-kv-row {
+            display: grid; grid-template-columns: 200px 1fr;
+            border-bottom: 1px solid #f0f0f0; font-size: 13px;
+        }
+        .detail-kv-row:last-child { border-bottom: none; }
+        .detail-kv-label { background: #fafafa; padding: 10px 14px; color: #666; }
+        .detail-kv-value { padding: 10px 14px; color: #333; word-break: break-word; }
+
+        .detail-right-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 0;
+            border: 1px solid #e8e8e8; border-radius: 4px; overflow: hidden;
+        }
+        .detail-right-item {
+            display: grid; grid-template-columns: 130px 1fr;
+            border-bottom: 1px solid #f0f0f0; font-size: 13px;
+        }
+        .detail-right-item:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+        .detail-right-label { background: #fafafa; padding: 10px 14px; color: #666; }
+        .detail-right-value { padding: 10px 14px; color: #333; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .detail-right-value .form-select { height: 28px; min-width: 100px; }
+        .info-tip {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 14px; height: 14px; border-radius: 50%; border: 1px solid #91d5ff;
+            color: #1890ff; font-size: 10px; font-style: italic; cursor: help; flex-shrink: 0;
+            line-height: 1;
+        }
+
+        .price-entry-empty {
+            display: flex; align-items: center; gap: 8px; font-size: 13px; color: #333;
+            margin-right: 16px; margin-bottom: 8px;
+        }
+        .price-entry-empty .price-code { color: #555; white-space: nowrap; }
+        .price-entry-empty .price-at { color: #999; }
+        .price-entry-empty .price-ccy { color: #555; }
+        .price-entry-empty .price-input-empty {
+            width: 120px; height: 32px; background: #fff;
+        }
+
+        .file-attach-row {
+            display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+            border: 1px solid #f0f0f0; border-radius: 4px; max-width: 420px;
+            background: #fafafa; font-size: 13px; color: #555;
+        }
+        .file-attach-icon { color: #ff4d4f; font-size: 20px; }
+        .file-attach-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .file-attach-actions { display: flex; gap: 8px; color: #1890ff; }
+        .file-attach-actions span { cursor: pointer; }
+
+        .upload-box {
+            border: 1px dashed #d9d9d9; border-radius: 4px; padding: 24px;
+            text-align: center; color: #999; font-size: 13px; margin-top: 8px;
+            cursor: pointer; transition: border-color 0.2s;
+        }
+        .upload-box:hover { border-color: #1890ff; color: #1890ff; }
+        .upload-icon { font-size: 24px; margin-bottom: 8px; color: #bbb; }
+
+        /* 成交结果 */
+        .form-row { display: flex; gap: 24px; margin-bottom: 16px; flex-wrap: wrap; }
+        .form-item { flex: 1; min-width: 200px; }
+        .form-label { display: block; font-size: 13px; color: #333; margin-bottom: 6px; }
+        .form-input, .form-select {
+            width: 100%; height: 32px; padding: 0 10px;
+            border: 1px solid #d9d9d9; border-radius: 4px; font-size: 13px;
+        }
+        .form-input:focus, .form-select:focus {
+            outline: none; border-color: #40a9ff; box-shadow: 0 0 0 2px rgba(24,144,255,0.15);
+        }
+        .form-input[readonly], .form-input:disabled { background: #f5f5f5; color: #555; }
+
+        .radio-group { display: flex; gap: 20px; }
+        .radio-item { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; }
+
+        .price-grid { margin-bottom: 16px; }
+        .price-grid-title { font-size: 13px; color: #333; margin-bottom: 8px; }
+        .price-grid-row { display: flex; gap: 12px; flex-wrap: wrap; }
+        .price-cell {
+            display: flex; align-items: center; gap: 0;
+            border: 1px solid #e8e8e8; border-radius: 4px; overflow: hidden;
+            font-size: 13px;
+        }
+        .price-cell span {
+            padding: 6px 12px; background: #fafafa; border-right: 1px solid #e8e8e8;
+            color: #555; min-width: 80px; text-align: center;
+        }
+        .price-cell span:last-child { border-right: none; background: #fff; }
+        .price-cell.muted span { color: #bbb; }
+        .price-inline-list {
+            display: flex; flex-wrap: wrap; gap: 16px 24px;
+            font-size: 13px; color: #333; padding: 4px 0;
+        }
+        .price-inline-list.muted { color: #bbb; }
+        .price-inline-item strong { font-weight: 600; color: inherit; }
+
+        .date-summary { font-size: 13px; color: #333; margin-bottom: 8px; }
+
+        .sub-col-title { font-size: 13px; font-weight: 600; color: #333; margin-bottom: 10px; }
+
+        .hint-red { font-size: 12px; color: #ff4d4f; margin-bottom: 8px; }
+        .hint-grey { font-size: 12px; color: #999; margin-bottom: 8px; }
+        .date-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+        .date-tag, .date-box-input {
+            padding: 4px 10px; background: #f5f5f5; border: 1px solid #e8e8e8;
+            border-radius: 4px; font-size: 13px; color: #555;
+            height: 32px; width: 130px; flex-shrink: 0;
+        }
+        .date-box-input { background: #fafafa; cursor: default; }
+        .input-with-unit { display: flex; align-items: center; max-width: 360px; }
+        .input-with-unit .form-input { border-radius: 4px 0 0 4px; flex: 1; }
+        .input-with-unit.no-unit .form-input { border-radius: 4px; }
+        .input-unit {
+            height: 32px; padding: 0 12px; background: #fafafa; border: 1px solid #d9d9d9;
+            border-left: none; border-radius: 0 4px 4px 0; font-size: 13px; color: #666;
+            display: flex; align-items: center;
+        }
+        .entry-price-block { margin-bottom: 12px; }
+
+        .file-card {
+            display: inline-flex; flex-direction: column; align-items: center;
+            width: 120px; padding: 12px; border: 1px dashed #d9d9d9; border-radius: 4px;
+            position: relative; font-size: 12px; color: #666;
+        }
+        .file-card-badge {
+            position: absolute; top: 4px; left: 4px;
+            background: #fff7e6; color: #d46b08; border: 1px solid #ffd591;
+            padding: 1px 6px; border-radius: 2px; font-size: 11px;
+        }
+        .file-card-icon { font-size: 28px; margin: 16px 0 8px; color: #ff7875; }
+        .file-card-name { text-align: center; word-break: break-all; line-height: 1.4; }
+        .file-card-time { margin-top: 8px; color: #999; font-size: 11px; }
+
+        /* 买入记账信息 */
+        .bos-panel { background: #fff; border: 1px solid #e8e8e8; border-radius: 4px; padding: 20px 24px; }
+        .bos-row {
+            display: grid; grid-template-columns: 1fr 200px; gap: 40px;
+            align-items: start; margin-bottom: 24px;
+        }
+        .bos-row:last-child { margin-bottom: 0; }
+        .bos-account-label, .bos-price-label { font-size: 13px; color: #666; margin-bottom: 6px; }
+        .bos-account-input, .bos-price-input {
+            width: 100%; height: 32px; padding: 0 10px;
+            border: 1px solid #d9d9d9; border-radius: 4px; font-size: 13px;
+            background: #f5f5f5; color: #555;
+        }
+        .bos-account-name { font-size: 12px; color: #888; margin-top: 6px; line-height: 1.4; }
+
+        .detail-section { margin-bottom: 28px; }
+        .detail-section:last-child { margin-bottom: 0; }
+        .form-actions { margin-top: 16px; display: flex; gap: 12px; }
+
+        .node-info-title { font-size: 15px; font-weight: 600; margin-bottom: 16px; color: #333; }
+
+        .toast {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-80px);
+            background: #fff; border-radius: 4px; padding: 10px 20px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.15); z-index: 2000;
+            font-size: 14px; transition: transform 0.3s;
+        }
+        .toast.show { transform: translateX(-50%) translateY(0); }
+        .toast.success { border-left: 4px solid #52c41a; }
+
+        .export-modal-mask {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 2100;
+            display: none; align-items: center; justify-content: center; padding: 24px;
+        }
+        .export-modal-mask.show { display: flex; }
+        .export-modal {
+            background: #fff; border-radius: 6px; width: min(920px, 96vw); max-height: 85vh;
+            display: flex; flex-direction: column; box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+        }
+        .export-modal-header {
+            padding: 16px 20px; border-bottom: 1px solid #f0f0f0;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .export-modal-title { font-size: 15px; font-weight: 600; color: #333; }
+        .export-modal-close {
+            border: none; background: none; font-size: 20px; color: #999; cursor: pointer; line-height: 1;
+        }
+        .export-modal-body { padding: 16px 20px; overflow: auto; font-size: 13px; line-height: 1.7; }
+        .export-modal-desc { color: #666; margin-bottom: 12px; }
+        .export-modal-footer {
+            padding: 12px 20px; border-top: 1px solid #f0f0f0;
+            display: flex; justify-content: flex-end; gap: 10px;
+        }
+        .export-preview-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        .export-preview-table th, .export-preview-table td {
+            border: 1px solid #f0f0f0; padding: 8px 10px; text-align: left; vertical-align: top;
+        }
+        .export-preview-table th { background: #fafafa; color: #666; font-weight: 500; white-space: nowrap; }
+        .export-name-cell { font-family: monospace; color: #0050b3; word-break: break-all; }
+
+        @media (max-width: 1200px) {
+            .filter-grid { grid-template-columns: repeat(2, 1fr); }
+            .order-detail-layout { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <!-- 侧边栏 -->
+    <div class="sidebar">
+        <div class="logo">
+            <div class="logo-icon">goldhorse</div>
+            <div>
+                <div class="logo-text">金马证券业务中台</div>
+                <div class="logo-sub">测试版</div>
+            </div>
+        </div>
+        <div class="nav-menu">
+            <div class="nav-item"><span class="nav-icon">🏠</span><span>首页</span></div>
+            <div class="nav-item"><span class="nav-icon">⚙️</span><span>系统管理</span><span class="nav-arrow">›</span></div>
+            <div class="nav-item"><span class="nav-icon">🛡️</span><span>权限管理</span><span class="nav-arrow">›</span></div>
+            <div class="nav-item"><span class="nav-icon">🔄</span><span>工作流管理</span><span class="nav-arrow">›</span></div>
+            <div class="nav-item"><span class="nav-icon">🔧</span><span>配置管理</span><span class="nav-arrow">›</span></div>
+            <div class="nav-item"><span class="nav-icon">👤</span><span>开户管理</span><span class="nav-arrow">›</span></div>
+            <div class="nav-item" onclick="toggleNav(this)">
+                <span class="nav-icon">📊</span><span>结构化产品</span>
+                <span class="nav-arrow open">›</span>
+            </div>
+            <div class="nav-sub-menu" id="navStruct">
+                <div class="nav-item"><span>询价记录</span></div>
+                <div class="nav-item" data-nav="order-overview" onclick="switchPage('order-overview')"><span>订单概览</span></div>
+                <div class="nav-item"><span>拼单记录</span></div>
+                <div class="nav-item" data-nav="order-list" onclick="switchPage('order-list')"><span>订单办理</span></div>
+                <div class="nav-item"><span>下单设置</span></div>
+                <div class="nav-item"><span>操作记录</span></div>
+                <div class="nav-item"><span>持仓存续</span><span class="nav-arrow">›</span></div>
+            </div>
+            <div class="nav-item"><span class="nav-icon">📋</span><span>OTC产品</span><span class="nav-arrow">›</span></div>
+            <div class="nav-item"><span class="nav-icon">👥</span><span>客户管理</span><span class="nav-arrow">›</span></div>
+            <div class="nav-item"><span class="nav-icon">💎</span><span>期权</span><span class="nav-arrow">›</span></div>
+            <div class="nav-item"><span class="nav-icon">📄</span><span>LPOA管理</span></div>
+            <div class="nav-item"><span class="nav-icon">🇺🇸</span><span>美股截单</span></div>
+            <div class="nav-item"><span class="nav-icon">💱</span><span>换汇管理</span><span class="nav-arrow">›</span></div>
+            <div class="nav-item"><span class="nav-icon">📅</span><span>交易管理</span><span class="nav-arrow">›</span></div>
+            <div class="nav-item"><span class="nav-icon">💴</span><span>结算管理</span><span class="nav-arrow">›</span></div>
+            <div class="nav-item"><span class="nav-icon">📝</span><span>问卷管理</span><span class="nav-arrow">›</span></div>
+            <div class="nav-item"><span class="nav-icon">💎</span><span>PI管理</span><span class="nav-arrow">›</span></div>
+            <div class="nav-item"><span class="nav-icon">📑</span><span>记录管理</span><span class="nav-arrow">›</span></div>
+            <div class="nav-item"><span class="nav-icon">📈</span><span>基金管理</span><span class="nav-arrow">›</span></div>
+            <div class="nav-item"><span class="nav-icon">📆</span><span>债券管理</span><span class="nav-arrow">›</span></div>
+            <div class="nav-item"><span class="nav-icon">👤</span><span>入金管理</span><span class="nav-arrow">›</span></div>
+            <div class="nav-item"><span class="nav-icon">💴</span><span>出金管理</span><span class="nav-arrow">›</span></div>
+            <div class="nav-item"><span class="nav-icon">🧑‍💼</span><span>投资移民管理</span><span class="nav-arrow">›</span></div>
+            <div class="nav-item"><span class="nav-icon">🪙</span><span>托管费统计</span><span class="nav-arrow">›</span></div>
+        </div>
+    </div>
+
+    <!-- 主内容 -->
+    <div class="main-content">
+        <div class="top-bar">
+            <div class="welcome">Hi，欢迎使用金马证券中后台系统测试版</div>
+            <div class="user-info">
+                <span>lisa</span>
+                <div class="user-avatar">L</div>
+            </div>
+        </div>
+
+        <div class="page-tabs" id="pageTabs">
+            <div class="page-tab active" data-page="order-list" onclick="switchPage('order-list')">订单办理</div>
+            <div class="page-tab" data-page="order-overview" onclick="switchPage('order-overview')">订单概览</div>
+        </div>
+
+        <div class="content">
+            <!-- ===== 订单办理列表 ===== -->
+            <div class="page-view active" id="view-order-list">
+                <div class="info-banner">
+                    MP-206 · 列表 Demo 含 <strong>ELN、Step-down SCN、AQ、DQ、Booster、WRA、DRAN、Others</strong> 八种产品各 1 条记录；支持<strong>导出 BOS 产品</strong>（产品 name 按产品类型差异化命名）及<strong>导出订单</strong>；点击「编辑」进入对应产品详情页。
+                </div>
+                <div class="panel">
+                    <div class="filter-section">
+                        <div class="filter-grid" id="filterGrid">
+                            <!-- 默认展示 5 项 -->
+                            <div class="filter-item">
+                                <span class="filter-label">交易账号</span>
+                                <input class="filter-input" id="fTradeAccount" placeholder="请输入交易账号">
+                            </div>
+                            <div class="filter-item">
+                                <span class="filter-label">客户姓名/公司名称（中文）</span>
+                                <input class="filter-input" id="fClientCn" placeholder="客户姓名/公司名称（中文）">
+                            </div>
+                            <div class="filter-item">
+                                <span class="filter-label">客户姓名/公司名称（英文）</span>
+                                <input class="filter-input" id="fClientEn" placeholder="客户姓名/公司名称（英文）">
+                            </div>
+                            <div class="filter-item">
+                                <span class="filter-label">订单号</span>
+                                <input class="filter-input" id="fOrderNo" placeholder="请输入订单号">
+                            </div>
+                            <div class="filter-item">
+                                <span class="filter-label">产品</span>
+                                <select class="filter-select" id="fProduct">
+                                    <option value="">请选择</option>
+                                    <option value="FCN">FCN</option>
+                                    <option value="Step-down FCN">Step-down FCN</option>
+                                    <option value="ELN">ELN</option>
+                                    <option value="Step-down SCN">Step-down SCN</option>
+                                    <option value="AQ">AQ</option>
+                                    <option value="DQ">DQ</option>
+                                    <option value="Booster">Booster</option>
+                                    <option value="WRA">WRA</option>
+                                    <option value="DRAN">DRAN</option>
+                                    <option value="Others">Others</option>
+                                    <option value="Sharkfin">Sharkfin</option>
+                                    <option value="BEN">BEN</option>
+                                    <option value="DCN">DCN</option>
+                                </select>
+                            </div>
+
+                            <!-- 展开后展示 -->
+                            <div class="filter-item filter-expand hidden">
+                                <span class="filter-label">状态</span>
+                                <select class="filter-select" id="fStatus">
+                                    <option value="">请选择</option>
+                                    <option value="已成交">已成交</option>
+                                    <option value="待成交">待成交</option>
+                                    <option value="已关闭">已关闭</option>
+                                </select>
+                            </div>
+                            <div class="filter-item filter-expand hidden">
+                                <span class="filter-label">订单类型</span>
+                                <select class="filter-select" id="fOrderType">
+                                    <option value="">请选择</option>
+                                    <option value="单独下单">单独下单</option>
+                                    <option value="拼单下单">拼单下单</option>
+                                </select>
+                            </div>
+                            <div class="filter-item filter-expand hidden">
+                                <span class="filter-label">交易日</span>
+                                <div class="filter-date-wrap">
+                                    <span class="filter-date-icon">📅</span>
+                                    <input class="filter-input filter-date-input" type="text" id="fTradeDate" placeholder="请选择">
+                                </div>
+                            </div>
+                            <div class="filter-item filter-expand hidden">
+                                <span class="filter-label">提交日期</span>
+                                <div class="date-range">
+                                    <div class="filter-date-wrap" style="flex:1;">
+                                        <span class="filter-date-icon">🕐</span>
+                                        <input class="filter-input filter-date-input" type="text" id="fSubmitStart" placeholder="提交开始日期">
+                                    </div>
+                                    <span class="date-range-sep">~</span>
+                                    <div class="filter-date-wrap" style="flex:1;">
+                                        <input class="filter-input filter-date-input" type="text" id="fSubmitEnd" placeholder="提交结束日期">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="filter-item filter-expand hidden">
+                                <span class="filter-label">api orderID</span>
+                                <input class="filter-input" id="fApiOrderId" placeholder="请输入api orderID">
+                            </div>
+                            <div class="filter-item filter-expand hidden">
+                                <span class="filter-label">标的</span>
+                                <input class="filter-input" id="fUnderlying" placeholder="请输入标的">
+                            </div>
+                            <div class="filter-item filter-expand hidden">
+                                <span class="filter-label">ISIN</span>
+                                <input class="filter-input" id="fIsin" placeholder="请输入ISIN">
+                            </div>
+                            <div class="filter-item filter-expand hidden">
+                                <span class="filter-label">发行日</span>
+                                <div class="filter-date-wrap">
+                                    <span class="filter-date-icon">📅</span>
+                                    <input class="filter-input filter-date-input" type="text" id="fIssueDate" placeholder="请选择">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="filter-actions-row">
+                            <button class="btn btn-default" onclick="resetFilters()">重置</button>
+                            <button class="btn btn-primary" onclick="renderOrderList()">查询</button>
+                            <button class="btn-expand" id="btnToggleFilter" onclick="toggleFilterExpand()" title="展开/收起">▼</button>
+                        </div>
+                    </div>
+
+                    <div class="toolbar">
+                        <button class="btn btn-default" onclick="exportBosAccounting('list')">导出BOS记账</button>
+                        <button class="btn btn-default" onclick="exportBocSettlement('list')">导出BOC交收</button>
+                        <button class="btn btn-default" onclick="exportBosProduct('list')">导出BOS产品</button>
+                        <button class="btn btn-primary" onclick="exportOrders('list')">导出订单</button>
+                        <button class="btn btn-default" disabled>关闭订单</button>
+                    </div>
+
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th><input type="checkbox" id="checkAll" onchange="toggleCheckAll(this,'orderListBody')"></th>
+                                    <th>订单号</th>
+                                    <th>交易日</th>
+                                    <th>发行日</th>
+                                    <th>ISIN</th>
+                                    <th>提交时间</th>
+                                    <th>api orderID</th>
+                                    <th>交易账号</th>
+                                    <th>客户姓名/公司名称（中文）</th>
+                                    <th>客户姓名/公司名称（英文）</th>
+                                    <th>发行商</th>
+                                    <th>产品</th>
+                                    <th>标的</th>
+                                    <th>发行价</th>
+                                    <th>期限</th>
+                                    <th>年化票息(%)</th>
+                                    <th>执行价(%)</th>
+                                    <th>敲出价(%)</th>
+                                    <th>敲出方式</th>
+                                    <th>观察频率</th>
+                                    <th>投资金额</th>
+                                    <th>下单方式</th>
+                                    <th>EasyConnect询价ID</th>
+                                    <th>Extramile询价ID</th>
+                                    <th>订单来源</th>
+                                    <th>订单类型</th>
+                                    <th>是否已冻结</th>
+                                    <th>状态</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="orderListBody"></tbody>
+                        </table>
+                    </div>
+                    <div class="pagination">
+                        <span id="orderListCount">共 0 条记录</span>
+                        <div class="pagination-controls">
+                            <button class="page-btn" disabled>‹</button>
+                            <button class="page-btn active">1</button>
+                            <button class="page-btn" disabled>›</button>
+                            <select class="filter-select" style="min-width:90px;height:28px;">
+                                <option>10条/页</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== 订单概览（与订单办理同源数据） ===== -->
+            <div class="page-view" id="view-order-overview">
+                <div class="info-banner">
+                    MP-206 · 订单概览展示 ELN、Step-down SCN、AQ、DQ、Booster、WRA、DRAN、Others 八种产品订单；本次增强产品的<strong>列表差异化展示</strong>及【导出】支持。
+                </div>
+                <div class="panel">
+                    <div class="filter-section">
+                        <div class="filter-grid" id="filterGridOv">
+                            <div class="filter-item">
+                                <span class="filter-label">交易账号</span>
+                                <input class="filter-input" id="ovTradeAccount" placeholder="请输入交易账号">
+                            </div>
+                            <div class="filter-item">
+                                <span class="filter-label">客户姓名/公司名称（中文）</span>
+                                <input class="filter-input" id="ovClientCn" placeholder="客户姓名/公司名称（中文）">
+                            </div>
+                            <div class="filter-item">
+                                <span class="filter-label">客户姓名/公司名称（英文）</span>
+                                <input class="filter-input" id="ovClientEn" placeholder="客户姓名/公司名称（英文）">
+                            </div>
+                            <div class="filter-item">
+                                <span class="filter-label">订单号</span>
+                                <input class="filter-input" id="ovOrderNo" placeholder="请输入订单号">
+                            </div>
+                            <div class="filter-item">
+                                <span class="filter-label">产品</span>
+                                <select class="filter-select" id="ovProduct">
+                                    <option value="">请选择</option>
+                                    <option value="FCN">FCN</option>
+                                    <option value="Step-down FCN">Step-down FCN</option>
+                                    <option value="ELN">ELN</option>
+                                    <option value="Step-down SCN">Step-down SCN</option>
+                                    <option value="AQ">AQ</option>
+                                    <option value="DQ">DQ</option>
+                                    <option value="Booster">Booster</option>
+                                    <option value="WRA">WRA</option>
+                                    <option value="DRAN">DRAN</option>
+                                    <option value="Others">Others</option>
+                                    <option value="Sharkfin">Sharkfin</option>
+                                    <option value="BEN">BEN</option>
+                                    <option value="DCN">DCN</option>
+                                </select>
+                            </div>
+                            <div class="filter-item filter-expand-ov hidden">
+                                <span class="filter-label">状态</span>
+                                <select class="filter-select" id="ovStatus">
+                                    <option value="">请选择</option>
+                                    <option value="已成交">已成交</option>
+                                    <option value="待成交">待成交</option>
+                                    <option value="已关闭">已关闭</option>
+                                </select>
+                            </div>
+                            <div class="filter-item filter-expand-ov hidden">
+                                <span class="filter-label">订单类型</span>
+                                <select class="filter-select" id="ovOrderType">
+                                    <option value="">请选择</option>
+                                    <option value="单独下单">单独下单</option>
+                                    <option value="拼单下单">拼单下单</option>
+                                </select>
+                            </div>
+                            <div class="filter-item filter-expand-ov hidden">
+                                <span class="filter-label">提交日期</span>
+                                <div class="date-range">
+                                    <div class="filter-date-wrap" style="flex:1;">
+                                        <span class="filter-date-icon">🕐</span>
+                                        <input class="filter-input filter-date-input" type="text" id="ovSubmitStart" placeholder="提交开始日期">
+                                    </div>
+                                    <span class="date-range-sep">~</span>
+                                    <div class="filter-date-wrap" style="flex:1;">
+                                        <input class="filter-input filter-date-input" type="text" id="ovSubmitEnd" placeholder="提交结束日期">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="filter-item filter-expand-ov hidden">
+                                <span class="filter-label">api orderID</span>
+                                <input class="filter-input" id="ovApiOrderId" placeholder="请输入api orderID">
+                            </div>
+                            <div class="filter-item filter-expand-ov hidden">
+                                <span class="filter-label">标的</span>
+                                <input class="filter-input" id="ovUnderlying" placeholder="请输入标的">
+                            </div>
+                            <div class="filter-item filter-expand-ov hidden">
+                                <span class="filter-label">ISIN</span>
+                                <input class="filter-input" id="ovIsin" placeholder="请输入ISIN">
+                            </div>
+                        </div>
+                        <div class="filter-actions-row">
+                            <button class="btn btn-default" onclick="resetOverviewFilters()">重置</button>
+                            <button class="btn btn-primary" onclick="renderOrderOverview()">查询</button>
+                            <button class="btn-expand" id="btnToggleFilterOv" onclick="toggleFilterExpandOv()" title="展开/收起">▼</button>
+                        </div>
+                    </div>
+                    <div class="toolbar">
+                        <button class="btn btn-primary" onclick="exportOrders('overview')">导出</button>
+                    </div>
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th><input type="checkbox" id="checkAllOv" onchange="toggleCheckAll(this,'orderOverviewBody')"></th>
+                                    <th>订单号</th>
+                                    <th>EasyConnect询价ID</th>
+                                    <th>Extramile询价ID</th>
+                                    <th>发行日</th>
+                                    <th>api orderID</th>
+                                    <th>交易账号</th>
+                                    <th>客户姓名/公司名称（中文）</th>
+                                    <th>客户姓名/公司名称（英文）</th>
+                                    <th>发行商</th>
+                                    <th>产品</th>
+                                    <th>标的</th>
+                                    <th>发行价</th>
+                                    <th>期限</th>
+                                    <th>年化票息(%)</th>
+                                    <th>执行价(%)</th>
+                                    <th>敲出价(%)</th>
+                                    <th>敲出方式</th>
+                                    <th>观察频率</th>
+                                    <th>投资金额</th>
+                                    <th>下单方式</th>
+                                    <th>订单来源</th>
+                                    <th>订单类型</th>
+                                    <th>是否已冻结</th>
+                                    <th>状态</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="orderOverviewBody"></tbody>
+                        </table>
+                    </div>
+                    <div class="pagination">
+                        <span id="orderOverviewCount">共 0 条记录</span>
+                        <div class="pagination-controls">
+                            <button class="page-btn" disabled>‹</button>
+                            <button class="page-btn active">1</button>
+                            <button class="page-btn" disabled>›</button>
+                            <select class="filter-select" style="min-width:90px;height:28px;">
+                                <option>10条/页</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== 订单详情 ===== -->
+            <div class="page-view" id="view-order-detail">
+                <div class="panel">
+                    <div class="panel-body">
+                        <!-- 子标签：流程信息 / 操作记录 / 订单信息 -->
+                        <div class="detail-sub-tabs">
+                            <div class="detail-sub-tab" data-tab="process" onclick="switchDetailTab('process')">流程信息</div>
+                            <div class="detail-sub-tab" data-tab="operation" onclick="switchDetailTab('operation')">操作记录</div>
+                            <div class="detail-sub-tab active" data-tab="order-info" onclick="switchDetailTab('order-info')">订单信息</div>
+                        </div>
+
+                        <!-- 流程信息 -->
+                        <div class="detail-tab-panel" id="tab-process">
+                            <div class="node-info-title">节点信息</div>
+                            <div class="table-scroll">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>开始时间</th>
+                                            <th>结束时间</th>
+                                            <th>所处节点</th>
+                                            <th>审批结果</th>
+                                            <th>审批建议</th>
+                                            <th>审批人</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="processTableBody">
+                                        <tr><td colspan="6" class="table-empty">暂无数据</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- 操作记录 -->
+                        <div class="detail-tab-panel" id="tab-operation">
+                            <div class="table-scroll">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>操作时间</th>
+                                            <th>操作内容</th>
+                                            <th>操作人</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="operationTableBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- 订单信息 -->
+                        <div class="detail-tab-panel active" id="tab-order-info">
+                            <div id="orderInfoContent"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="export-modal-mask" id="exportModalMask" onclick="closeExportModal(event)">
+    <div class="export-modal" onclick="event.stopPropagation()">
+        <div class="export-modal-header">
+            <div class="export-modal-title" id="exportModalTitle">导出预览</div>
+            <button class="export-modal-close" onclick="closeExportModal()">×</button>
+        </div>
+        <div class="export-modal-body" id="exportModalBody"></div>
+        <div class="export-modal-footer">
+            <button class="btn btn-default" onclick="closeExportModal()">关闭</button>
+            <button class="btn btn-primary" id="exportModalConfirmBtn" onclick="confirmExportDownload()">下载文件</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ===== 八种产品 Demo 数据（含 DRAN / Others） =====
+const ORDERS = [
+    {
+        id: 1,
+        product: 'ELN',
+        orderNo: '2026051870000041',
+        tradeDate: '2026-05-18',
+        issueDate: '2026-05-26',
+        isin: 'XS3370075114',
+        submitTime: '2026-05-18 14:22:10',
+        tenor: '1个月',
+        currency: '美元',
+        strikePrice: '88.00',
+        isFrozen: '否',
+        status: '已成交',
+        issuer: 'UBS',
+        underlying: 'QCOM.US',
+        issuePrice: '96.87%',
+        knockOutPrice: '100.00',
+        knockOutMethod: '每1个月',
+        observeFreq: '1个月',
+        investAmountDisplay: '500,000.00 美元',
+        orderSource: 'EM同步',
+        orderType: '单独下单',
+        tradeAccount: '500220.001',
+        clientNameCn: '王氏客户',
+        clientNameEn: 'Wong SY Client',
+        idNo: '--',
+        mobile: '852-91234567',
+        email: 'edward.cheung@example.com',
+        apiOrderId: '10020260518021',
+        easyConnectId: '--',
+        extramileId: '--',
+        terms: [
+            ['产品', 'ELN'],
+            ['发行商', 'UBS'],
+            ['ISIN', 'XS3370075114'],
+            ['标的', 'QCOM.US'],
+            ['期限 (月)', '1'],
+            ['货币', '美元'],
+            ['敲出方式', '不适用'],
+            ['执行价 (%)', '88'],
+            ['敲出价 (%)', '--'],
+            ['票面价格 (%)', '96.87'],
+            ['价差 (%)', '1.5'],
+            ['发行日', '2026-05-25'],
+            ['最终定价日', '2026-06-22'],
+            ['到期日', '2026-06-24']
+        ],
+        investAmount: '500000美元',
+        noteFaceValue: '50000美元',
+        orderMethod: '市价',
+        frozenAmount: '--',
+        terminalPrice: '98.37%',
+        custodianPrice: '97.87%',
+        custodian: 'BOC',
+        executionPrices: [
+            { label: '进场价格', code: 'QCOM.US', price: '206.65', currency: 'USD', muted: false },
+            { label: '执行价格', code: 'QCOM.US', price: '181.85', currency: 'USD', muted: true }
+        ],
+        confirmation: {
+            tradeDate: '2026-05-18',
+            issueDate: '2026-05-26',
+            lastObserveDate: '2026-06-22',
+            lastSettleDate: '2026-06-24',
+            actualInvestAmount: '500000.00',
+            currencyCode: 'USD',
+            hasFile: true,
+            fileName: 'Termsheet_20260518_...'
+        },
+        bosUpperAccount: '900003.001',
+        bosUpperName: 'GOLDHORSE SECURITIES LIMITED',
+        bosUpperPrice: '0.98',
+        bosClientAccount: '500220.001',
+        bosClientName: 'Wong SY Client',
+        bosClientPrice: '1.00',
+        operations: [{ time: '2026-05-29 14:16:02', content: '编辑买入记账信息', operator: '超级管理员' }]
+    },
+    {
+        id: 2,
+        product: 'Step-down SCN',
+        orderNo: '2026042970000033',
+        tradeDate: '2026-04-29',
+        issueDate: '2026-05-06',
+        isin: 'XS3352385911',
+        submitTime: '2026-04-29 11:05:33',
+        tenor: '24个月',
+        currency: '美元',
+        conditionalCoupon: '17.58',
+        strikePrice: '100.00',
+        isFrozen: '否',
+        status: '已成交',
+        issuer: 'Citic CLSA',
+        underlying: 'CSI1000.C1',
+        issuePrice: '49%',
+        knockOutPrice: '100.00',
+        knockOutMethod: '期末观察',
+        observeFreq: '1个月',
+        investAmountDisplay: '200,000.00 美元',
+        orderSource: 'EC同步',
+        orderType: '单独下单',
+        tradeAccount: '500168.001',
+        clientNameCn: '富布赖特证券',
+        clientNameEn: 'FULBRIGHT SECURITIES LIMITED',
+        idNo: '--',
+        mobile: '--',
+        email: '--',
+        apiOrderId: '10020260429015',
+        easyConnectId: '--',
+        extramileId: '--',
+        terms: [
+            ['产品', 'Step-down SCN'],
+            ['一般/杠杆', '杠杆'],
+            ['杠杆率 (%)', '200'],
+            ['发行商', 'Citic CLSA'],
+            ['ISIN', 'XS3352385911'],
+            ['标的', 'CSI1000.C1'],
+            ['期限 (月)', '24'],
+            ['货币', '美元'],
+            ['有条件票息 (年化) (%)', '17.58'],
+            ['敲出方式', '期末观察'],
+            ['敲入方式', '美式敲入'],
+            ['敲入价 (%)', '70'],
+            ['执行价 (%)', '100'],
+            ['敲出价 (%)', '100'],
+            ['票面价格 (%)', '49'],
+            ['观察频率 (月)', '1'],
+            ['交割周期', '14'],
+            ['保证期限 (月)', '1'],
+            ['敲出每期递减 (%)', '1']
+        ],
+        investAmount: '200000美元',
+        noteFaceValue: '100000美元',
+        orderMethod: '市价',
+        frozenAmount: '--',
+        terminalPrice: '100%',
+        custodianPrice: '49%',
+        custodian: 'BOC',
+        executionPrices: [
+            { label: '进场价格', code: 'CSI1000.C1', price: '8343.07', currency: 'CNH', muted: false },
+            { label: '敲出价格', code: 'CSI1000.C1', price: '8343.07', currency: 'CNH', muted: true },
+            { label: '执行价格', code: 'CSI1000.C1', price: '8343.07', currency: 'CNH', muted: true },
+            { label: '敲入价格', code: 'CSI1000.C1', price: '5840.15', currency: 'CNH', muted: true }
+        ],
+        confirmation: {
+            tradeDate: '2026-04-29',
+            issueDate: '2026-05-06',
+            observeDates: ['2026-07-06','2026-08-04','2026-09-04','2026-10-05','2026-11-04','2026-12-04'],
+            settleDates: ['2026-07-08','2026-08-06','2026-09-08','2026-10-07','2026-11-06','2026-12-08'],
+            actualInvestAmount: '200000.00',
+            couponPerPeriod: '2930.00',
+            currencyCode: 'USD',
+            hasFile: false
+        },
+        bosUpperAccount: '900003.001',
+        bosUpperName: 'GOLDHORSE SECURITIES LIMITED',
+        bosUpperPrice: '0.49',
+        bosClientAccount: '500168.001',
+        bosClientName: 'FULBRIGHT SECURITIES LIMITED',
+        bosClientPrice: '1.00',
+        operations: []
+    },
+    {
+        id: 3,
+        product: 'AQ',
+        orderNo: '2023041770000088',
+        tradeDate: '2023-04-17',
+        issueDate: '2023-04-18',
+        isin: 'BOC8989',
+        submitTime: '2023-04-17 16:30:00',
+        tenor: '12个月',
+        currency: '港币',
+        strikePrice: '90.00',
+        isFrozen: '否',
+        status: '已成交',
+        issuer: 'UBS',
+        underlying: '00883.HK',
+        issuePrice: '100.00%',
+        knockOutPrice: '105.00',
+        knockOutMethod: '每月',
+        observeFreq: '每月',
+        investAmountDisplay: '--',
+        orderSource: 'EM同步',
+        orderType: '单独下单',
+        tradeAccount: '500003.001',
+        clientNameCn: '老虎证券',
+        clientNameEn: 'TIGER BROKERS (HK) GLOBAL LIMITED',
+        idNo: '--',
+        mobile: '--',
+        email: '--',
+        apiOrderId: '10020230417008',
+        easyConnectId: '--',
+        extramileId: '--',
+        terms: [
+            ['产品', 'AQ'],
+            ['一般/杠杆', '杠杆'],
+            ['发行商/交易对手方', 'UBS'],
+            ['ISIN / 交易编码', 'BOC8989'],
+            ['标的', '00883.HK'],
+            ['期限 (月)', '12'],
+            ['执行价 (%)', '90'],
+            ['敲出价 (%)', '105.00'],
+            ['独立保证金 (%)', '--'],
+            ['保证期限', '1个月'],
+            ['价差 (bp)', '50'],
+            ['交割频率', '每月'],
+            ['敲出交割周期', '是'],
+            ['保证天数', '20'],
+            ['总天数', '235'],
+            ['发行模式', '--']
+        ],
+        investAmount: '--',
+        noteFaceValue: '--',
+        orderMethod: '市价',
+        dailyShares: '10股',
+        buyerFee: '0.50%',
+        frozenAmount: '--',
+        terminalPrice: '--',
+        custodianPrice: '--',
+        executionPrices: [
+            { label: '进场价格', code: '00883.HK', price: '350.50', currency: 'HKD', muted: false },
+            { label: '敲出价格', code: '00883.HK', price: '368.03', currency: 'HKD', muted: false },
+            { label: '执行价格', code: '00883.HK', price: '315.45', currency: 'HKD', muted: false }
+        ],
+        confirmation: {
+            tradeDate: '2023-04-17',
+            issueDate: '2023-04-18',
+            observeDates: ['2023-05-17','2023-06-19','2023-07-17','2023-08-17','2023-09-18','2023-10-17','2023-11-17','2023-12-18','2024-01-17','2024-02-19','2024-03-18','2024-04-17'],
+            settleDates: ['2023-05-19','2023-06-21','2023-07-19','2023-08-21','2023-09-20','2023-10-19','2023-11-21','2023-12-20','2024-01-19','2024-02-21','2024-03-20','2024-04-19'],
+            currencyCode: 'HKD',
+            hasFile: false
+        },
+        bosUpperAccount: '900003.001',
+        bosUpperName: 'GOLDHORSE SECURITIES LIMITED',
+        bosUpperPrice: '1.00',
+        bosClientAccount: '500003.001',
+        bosClientName: 'TIGER BROKERS (HK) GLOBAL LIMITED',
+        bosClientPrice: '1.00',
+        operations: [{ time: '2023-04-18 09:00:00', content: 'EM同步订单', operator: '系统' }]
+    },
+    {
+        id: 4,
+        product: 'DQ',
+        orderNo: '2025052770000055',
+        tradeDate: '2025-05-27',
+        issueDate: '2025-06-03',
+        isin: 'XS3035755530',
+        submitTime: '2025-05-27 10:15:44',
+        tenor: '12个月',
+        currency: '美元',
+        strikePrice: '127.60',
+        isFrozen: '否',
+        status: '已成交',
+        issuer: 'JPM',
+        underlying: 'PLTR.US',
+        issuePrice: '100.00%',
+        knockOutPrice: '92.00',
+        knockOutMethod: '每两周',
+        observeFreq: '每两周',
+        investAmountDisplay: '--',
+        orderSource: 'EC同步',
+        orderType: '单独下单',
+        tradeAccount: '500015.001',
+        clientNameCn: '静水资本',
+        clientNameEn: 'Still Water Capital Management Limited',
+        idNo: '--',
+        mobile: '--',
+        email: '--',
+        apiOrderId: '10020250527033',
+        easyConnectId: '--',
+        extramileId: '--',
+        terms: [
+            ['产品', 'DQ'],
+            ['一般/杠杆', '杠杆'],
+            ['发行商/交易对手方', 'JPM'],
+            ['ISIN / 交易编码', 'XS3035755530'],
+            ['标的', 'PLTR.US'],
+            ['期限 (月)', '12'],
+            ['执行价 (%)', '127.6'],
+            ['敲出价 (%)', '92.00'],
+            ['独立保证金 (%)', '--'],
+            ['保证期限', '4周'],
+            ['价差 (bp)', '228'],
+            ['交割频率', '每两周'],
+            ['敲出交割周期', '是'],
+            ['保证天数', '22'],
+            ['总天数', '251']
+        ],
+        investAmount: '--',
+        noteFaceValue: '--',
+        orderMethod: '市价',
+        dailyShares: '78股',
+        buyerFee: '228%',
+        frozenAmount: '--',
+        terminalPrice: '--',
+        custodianPrice: '--',
+        executionPrices: [
+            { label: '进场价格', code: 'PLTR.US', price: '126.80', currency: 'USD', muted: false },
+            { label: '敲出价格', code: 'PLTR.US', price: '116.66', currency: 'USD', muted: true },
+            { label: '执行价格', code: 'PLTR.US', price: '161.80', currency: 'USD', muted: false }
+        ],
+        confirmation: {
+            tradeDate: '2025-05-27',
+            issueDate: '2025-06-03',
+            observeDates: ['2025-06-10','2025-06-27','2025-07-11','2025-07-28','2025-08-11','2025-08-28','2025-09-11','2025-09-26','2025-10-13','2025-10-27','2025-11-11','2025-11-26'],
+            settleDates: ['2025-06-12','2025-07-01','2025-07-15','2025-07-30','2025-08-13','2025-09-01','2025-09-15','2025-09-30','2025-10-15','2025-10-30','2025-11-13','2025-11-28'],
+            currencyCode: 'USD',
+            hasFile: false
+        },
+        bosUpperAccount: '900003.001',
+        bosUpperName: 'GOLDHORSE SECURITIES LIMITED',
+        bosUpperPrice: '0.99',
+        bosClientAccount: '500015.001',
+        bosClientName: 'Still Water Capital Management Limited',
+        bosClientPrice: '1.00',
+        operations: [
+            { time: '2025-05-27 10:20:00', content: 'EM同步订单', operator: '系统' },
+            { time: '2025-05-27 11:21:05', content: '订单成交确认', operator: 'lisa' }
+        ]
+    },
+    {
+        id: 5,
+        product: 'Booster',
+        orderNo: '2026052870000062',
+        tradeDate: '2026-05-28',
+        issueDate: '2026-06-11',
+        isin: 'XS3164856851',
+        submitTime: '2026-05-28 09:32:18',
+        tenor: '18个月',
+        currency: '美元',
+        buyPrice: '99.90',
+        strikePrice: '99.40',
+        isFrozen: '否',
+        status: '已成交',
+        issuer: 'CITI',
+        underlying: 'MSTR.US+BMNR.US+CRCL.US+3350.JT',
+        issuePrice: '99.90%',
+        knockOutPrice: '--',
+        knockOutMethod: '不适用',
+        observeFreq: '--',
+        investAmountDisplay: '5,000,000.00 美元',
+        orderSource: 'EC同步',
+        orderType: '单独下单',
+        tradeAccount: '500088.001',
+        clientNameCn: '金马证券',
+        clientNameEn: 'GOLDHORSE SECURITIES LIMITED',
+        idNo: '--',
+        mobile: '--',
+        email: '--',
+        apiOrderId: '10020260528042',
+        easyConnectId: '--',
+        extramileId: '--',
+        terms: [
+            ['产品', 'Booster'],
+            ['发行商', 'CITI'],
+            ['ISIN', 'XS3164856851'],
+            ['标的', 'MSTR.US+BMNR.US+CRCL.US+3350.JT'],
+            ['期限 (月)', '18'],
+            ['货币', '美元'],
+            ['敲入方式', '不适用'],
+            ['敲入价 (%)', '--'],
+            ['票面价格 (%)', '99.40'],
+            ['交割周期', '10'],
+            ['买入价格 (%)', '99.9'],
+            ['看跌期权 (%)', '100'],
+            ['买入看涨期权执行价 (%)', '100'],
+            ['卖出看涨期权执行价 (%)', '999'],
+            ['最低赎回百分比 (%)', '--'],
+            ['参与率 (%)', '500'],
+            ['交割时间类型', '工作日'],
+            ['收益条款', '500% Participation Rate'],
+            ['备注说明', '500% Participation Rate']
+        ],
+        endClientAlias: '--',
+        custodian: 'GHC_DVP HK',
+        investAmount: '5000000美元',
+        noteFaceValue: '5000000美元',
+        orderMethod: '时间加权均价',
+        frozenAmount: '--',
+        custodianPrice: '99.9%',
+        terminalPrice: '99.9%',
+        contactPerson: '--',
+        initialProductTerms: '--',
+        issuerRefNo: '--',
+        executionPrices: [
+            {
+                label: '进场价格',
+                entries: [
+                    { code: 'MSTR', price: '145.4600', currency: 'USD' },
+                    { code: 'BMNR', price: '18.0400', currency: 'USD' },
+                    { code: 'CRCL', price: '99.3000', currency: 'USD' },
+                    { code: '3350', price: '287.4019', currency: 'JPY' }
+                ],
+                muted: false
+            },
+            {
+                label: '执行价格',
+                entries: [
+                    { code: 'MSTR', price: '--', currency: 'USD' },
+                    { code: 'BMNR', price: '--', currency: 'USD' },
+                    { code: 'CRCL', price: '--', currency: 'USD' },
+                    { code: '3350', price: '--', currency: 'JPY' }
+                ],
+                muted: true
+            }
+        ],
+        confirmation: {
+            tradeDate: '2026-05-28',
+            issueDate: '2026-06-11',
+            lastObserveDate: '2027-12-13',
+            lastSettleDate: '2027-12-15',
+            actualInvestAmount: '5000000.00',
+            currencyCode: 'USD',
+            hasFile: true,
+            fileName: 'AP26G6289_2026052...'
+        },
+        bosUpperAccount: '900003.001',
+        bosUpperName: 'GOLDHORSE SECURITIES LIMITED',
+        bosUpperPrice: '0.999',
+        bosClientAccount: '500088.001',
+        bosClientName: 'GOLDHORSE SECURITIES LIMITED',
+        bosClientPrice: '0.999',
+        operations: [{ time: '2026-05-28 15:20:00', content: 'EC同步订单', operator: '系统' }]
+    },
+    {
+        id: 6,
+        product: 'WRA',
+        orderNo: '2026042070000048',
+        tradeDate: '2026-04-20',
+        issueDate: '2026-05-04',
+        isin: 'XS3314358642',
+        submitTime: '2026-04-20 11:08:55',
+        tenor: '12个月',
+        currency: '美元',
+        annualCoupon: '78.93',
+        strikePrice: '100.00',
+        isFrozen: '否',
+        status: '已成交',
+        issuer: 'MS',
+        underlying: '2899.HK',
+        issuePrice: '99.80%',
+        knockOutPrice: '105.00',
+        knockOutMethod: '期末观察',
+        observeFreq: '1个月',
+        investAmountDisplay: '100,000.00 美元',
+        orderSource: 'EM同步',
+        orderType: '单独下单',
+        tradeAccount: '500120.001',
+        clientNameCn: '终端客户',
+        clientNameEn: 'End Client Demo',
+        idNo: '--',
+        mobile: '--',
+        email: '--',
+        apiOrderId: '10020260420018',
+        easyConnectId: '--',
+        extramileId: '--',
+        terms: [
+            ['产品', 'WRA'],
+            ['发行商', 'MS'],
+            ['ISIN', 'XS3314358642'],
+            ['标的', '2899.HK'],
+            ['期限 (月)', '12'],
+            ['货币', '美元'],
+            ['年化票息 (%)', '78.93'],
+            ['敲出方式', '期末观察'],
+            ['敲入方式', '不适用'],
+            ['敲入价 (%)', '--'],
+            ['执行价 (%)', '100'],
+            ['敲出价 (%)', '105'],
+            ['票面价格 (%)', '99.8'],
+            ['观察频率 (月)', '1'],
+            ['交割周期', '10'],
+            ['保证期限 (月)', '1']
+        ],
+        endClientAlias: '8590010805',
+        custodian: 'CSB HK',
+        investAmount: '100000美元',
+        noteFaceValue: '100000美元',
+        orderMethod: '成交量加权均价',
+        frozenAmount: '--',
+        custodianPrice: '0.20%',
+        terminalPrice: '100%',
+        contactPerson: '--',
+        initialProductTerms: '--',
+        issuerRefNo: '--',
+        executionPrices: [
+            { label: '进场价格', code: '2899', price: '37.0107', currency: 'HKD', muted: false },
+            { label: '敲出价格', code: '2899', price: '38.8612', currency: 'HKD', muted: true },
+            { label: '执行价格', code: '2899', price: '37.0107', currency: 'HKD', muted: true }
+        ],
+        confirmation: {
+            tradeDate: '2026-04-20',
+            issueDate: '2026-05-04',
+            observeDates: ['2026-06-04','2026-07-06','2026-08-04','2026-09-04','2026-10-05','2026-11-04','2026-12-04','2027-01-04','2027-02-04','2027-03-04','2027-04-05','2027-05-04'],
+            settleDates: ['2026-06-08','2026-07-08','2026-08-06','2026-09-08','2026-10-07','2026-11-06','2026-12-08','2027-01-06','2027-02-08','2027-03-08','2027-04-08','2027-05-06'],
+            actualInvestAmount: '100000.00',
+            couponPerPeriod: '6577.50',
+            currencyCode: 'USD',
+            hasFile: true,
+            fileName: 'TS_20260420_247242...'
+        },
+        bosUpperAccount: '900003.001',
+        bosUpperName: 'GOLDHORSE SECURITIES LIMITED',
+        bosUpperPrice: '0.998',
+        bosClientAccount: '500120.001',
+        bosClientName: 'End Client Demo',
+        bosClientPrice: '1.00',
+        operations: [
+            { time: '2026-04-20 11:10:00', content: 'EM同步订单', operator: '系统' },
+            { time: '2026-04-21 09:15:00', content: '订单成交确认', operator: 'lisa' }
+        ]
+    },
+    {
+        id: 7,
+        product: 'DRAN',
+        orderNo: '2026072270000071',
+        tradeDate: '2026-07-22',
+        issueDate: '2026-08-05',
+        isin: 'XS3346491304',
+        submitTime: '2026-07-22 15:42:18',
+        tenor: '48个月',
+        currency: '美元',
+        annualFixedRate: '5.02',
+        annualCoupon: '5.02',
+        strikePrice: '--',
+        isFrozen: '否',
+        status: '已成交',
+        issuer: 'CITI',
+        underlying: 'USD/HKD+SPX.US',
+        issuePrice: '--',
+        knockOutPrice: '--',
+        knockOutMethod: '--',
+        observeFreq: '--',
+        investAmountDisplay: '100,000.00 美元',
+        orderSource: 'EM同步',
+        orderType: '单独下单',
+        tradeAccount: '500220.001',
+        clientNameCn: '王氏客户',
+        clientNameEn: 'Wong SY Client',
+        idNo: '--',
+        mobile: '852-91234567',
+        email: 'edward.cheung@example.com',
+        apiOrderId: '10020260722071',
+        easyConnectId: '--',
+        extramileId: '--',
+        terms: [
+            ['产品', 'DRAN'],
+            ['发行商', 'CITI'],
+            ['ISIN', 'XS3346491304'],
+            ['标的', 'USD/HKD+SPX.US'],
+            ['期限 (月)', '48'],
+            ['货币', '美元'],
+            ['票面价格 (%)', '98.45'],
+            ['买入价格 (%)', '98.70'],
+            ['发行人提前赎回权利', '是'],
+            ['不可赎回保障期限 (月)', '12'],
+            ['发行商提前赎回频率 (月)', '3'],
+            ['最低赎回百分比 (%)', '100'],
+            ['票息支付频率 (月)', '3'],
+            ['计息方式', '年化收益'],
+            ['参考利率类型', 'Fixed Rate'],
+            ['浮动基准', '--'],
+            ['利差 (%)', '--'],
+            ['年化固定利率 (%)', '5.02'],
+            ['日积计息条件', '7.7495 <= USDHKD <= 7.8505 and SPX >= 3500'],
+            ['固定票息条款', '否'],
+            ['年化固定票息 (%)', '--'],
+            ['固定票息期 (月)', '--'],
+            ['交割时间类型', '工作日'],
+            ['交割周期', '10'],
+            ['收益条款', '5.02% Accrual p.a.'],
+            ['发行商询价编号', '170916728'],
+            ['备注说明', 'Currency: USD Tenor: 4YNC12M x 3 Coupon Barrier: 7.7495 <= USDHKD <= 7.8505 and SPX >= 3500 Coupon: 5.02% Min redemption 100%']
+        ],
+        investAmount: '100000美元',
+        noteFaceValue: '100000美元',
+        orderMethod: '市价',
+        frozenAmount: '--',
+        terminalPrice: '100%',
+        custodianPrice: '99.75%',
+        custodian: 'BOC',
+        executionPrices: [
+            {
+                label: '进场价格',
+                entries: [
+                    { code: 'USD/HKD', price: '', currency: '', emptyInput: true },
+                    { code: 'SPX.US', price: '', currency: 'USD', emptyInput: true }
+                ],
+                muted: false
+            }
+        ],
+        confirmation: {
+            tradeDate: '2026-07-22',
+            issueDate: '2026-08-05',
+            lastObserveDate: '2030-08-05',
+            lastSettleDate: '2030-08-05',
+            currencyCode: 'USD',
+            hasFile: true,
+            fileName: 'AP2603539_20260722...',
+            fileStyle: 'attach'
+        },
+        bosUpperAccount: '900003.001',
+        bosUpperName: 'GOLDHORSE SECURITIES LIMITED',
+        bosUpperPrice: '0.9975',
+        bosClientAccount: '500220.001',
+        bosClientName: 'Wong SY Client',
+        bosClientPrice: '1.00',
+        operations: [{ time: '2026-07-22 15:45:00', content: 'EM同步订单', operator: '系统' }]
+    },
+    {
+        id: 8,
+        product: 'Others',
+        orderNo: '2026071570000082',
+        tradeDate: '2026-07-15',
+        issueDate: '2026-07-29',
+        isin: 'XS3401128890',
+        submitTime: '2026-07-15 10:18:33',
+        tenor: '36个月',
+        currency: '美元',
+        annualFixedRate: '4.80',
+        annualCoupon: '4.80',
+        strikePrice: '--',
+        isFrozen: '否',
+        status: '已成交',
+        issuer: 'MS',
+        underlying: 'TSLA.US',
+        issuePrice: '--',
+        knockOutPrice: '--',
+        knockOutMethod: '--',
+        observeFreq: '--',
+        investAmountDisplay: '250,000.00 美元',
+        orderSource: 'EC同步',
+        orderType: '单独下单',
+        tradeAccount: '500088.001',
+        clientNameCn: '金马证券',
+        clientNameEn: 'GOLDHORSE SECURITIES LIMITED',
+        idNo: '--',
+        mobile: '--',
+        email: '--',
+        apiOrderId: '10020260715082',
+        easyConnectId: '--',
+        extramileId: '--',
+        terms: [
+            ['产品', 'Others'],
+            ['发行商', 'MS'],
+            ['ISIN', 'XS3401128890'],
+            ['标的', 'TSLA.US'],
+            ['期限 (月)', '36'],
+            ['货币', '美元'],
+            ['票面价格 (%)', '99.50'],
+            ['其他条款', '买入价格 (%): 99.80；最低赎回百分比 (%): 100；票息支付频率 (月): 3；计息方式: 年化收益；年化固定利率 (%): 4.80；交割时间类型: 工作日；交割周期: 10；收益条款: 4.80% Accrual p.a.；发行商询价编号: 180225601；Currency: USD Tenor: 36M Coupon: 4.80% Min redemption 100%'],
+            ['备注说明', '--']
+        ],
+        investAmount: '250000美元',
+        noteFaceValue: '250000美元',
+        orderMethod: '市价',
+        frozenAmount: '--',
+        terminalPrice: '100%',
+        custodianPrice: '99.80%',
+        custodian: 'BOC',
+        executionPrices: [
+            {
+                label: '进场价格',
+                entries: [
+                    { code: 'TSLA.US', price: '', currency: 'USD', emptyInput: true }
+                ],
+                muted: false
+            }
+        ],
+        confirmation: {
+            tradeDate: '2026-07-15',
+            issueDate: '2026-07-29',
+            lastObserveDate: '2029-07-29',
+            lastSettleDate: '2029-07-31',
+            currencyCode: 'USD',
+            hasFile: true,
+            fileName: 'TS_Others_20260715...',
+            fileStyle: 'attach'
+        },
+        bosUpperAccount: '900003.001',
+        bosUpperName: 'GOLDHORSE SECURITIES LIMITED',
+        bosUpperPrice: '0.998',
+        bosClientAccount: '500088.001',
+        bosClientName: 'GOLDHORSE SECURITIES LIMITED',
+        bosClientPrice: '1.00',
+        operations: [{ time: '2026-07-15 10:20:00', content: 'EC同步订单', operator: '系统' }]
+    }
+];
+
+/** List 字段展示规则（复用 MP-76 列结构，按产品差异化） */
+function fmtDecimal2(v) {
+    if (v == null || v === '' || v === '--') return v;
+    const raw = String(v);
+    const hasPct = raw.includes('%');
+    const num = parseFloat(raw.replace(/%/g, '').replace(/,/g, ''));
+    if (Number.isNaN(num)) return v;
+    const formatted = num.toFixed(2);
+    return hasPct ? formatted + '%' : formatted;
+}
+
+/** 下单信息金额：保留 2 位小数，保留货币单位 */
+function fmtMoneyDisplay(v) {
+    if (v == null || v === '' || v === '--') return '--';
+    const raw = String(v).trim();
+    const unitMatch = raw.match(/[^\d.,\s]+/);
+    const unit = unitMatch ? unitMatch[0] : '';
+    const numStr = raw.replace(/[^\d.,]/g, '').replace(/,/g, '');
+    const num = parseFloat(numStr);
+    if (Number.isNaN(num)) return v;
+    const formatted = num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return unit ? formatted + unit : formatted;
+}
+
+function normalizeExecPriceLabel(label) {
+    const map = {
+        '敲出价': '敲出价格', '执行价': '执行价格', '敲入价': '敲入价格',
+        '触发价格': '敲入价格', '进场价': '进场价格'
+    };
+    if (map[label]) return map[label];
+    if (label.endsWith('价格')) return label;
+    return label + '格';
+}
+
+function getListRowData(o) {
+    const row = {
+        ...o,
+        issuePrice: fmtDecimal2(o.issuePrice),
+        annualCoupon: fmtDecimal2(o.annualCoupon || o.conditionalCoupon),
+        knockOutPrice: fmtDecimal2(o.knockOutPrice),
+        knockOutMethod: o.knockOutMethod,
+        observeFreq: o.observeFreq,
+        investAmountDisplay: o.investAmountDisplay,
+        strikePrice: fmtDecimal2(o.strikePrice),
+        orderSource: o.orderSource || '--'
+    };
+    if (o.product === 'ELN') {
+        row.issuePrice = '--';
+        row.annualCoupon = '--';
+        row.observeFreq = '--';
+        row.knockOutMethod = '不适用';
+        row.knockOutPrice = '--';
+    } else if (o.product === 'Step-down SCN') {
+        row.issuePrice = '--';
+        row.annualCoupon = fmtDecimal2(o.conditionalCoupon || '--');
+    } else if (o.product === 'AQ' || o.product === 'DQ') {
+        row.issuePrice = '--';
+        row.annualCoupon = '--';
+        row.knockOutMethod = '--';
+        row.observeFreq = '--';
+        row.isFrozen = '--';
+    } else if (o.product === 'Booster') {
+        row.issuePrice = '--';
+        row.annualCoupon = '--';
+        row.strikePrice = '--';
+        row.knockOutPrice = '--';
+        row.knockOutMethod = '--';
+        row.observeFreq = '--';
+    } else if (o.product === 'WRA') {
+        row.issuePrice = '--';
+        row.annualCoupon = fmtDecimal2(o.annualCoupon);
+    } else if (o.product === 'DRAN') {
+        // EM 同步：年化固定利率(%) → list 年化票息(%)
+        row.annualCoupon = fmtDecimal2(o.annualFixedRate || o.annualCoupon || '--');
+        row.issuePrice = '--';
+        row.strikePrice = '--';
+        row.knockOutPrice = '--';
+        row.knockOutMethod = '--';
+        row.observeFreq = '--';
+    } else if (o.product === 'Others') {
+        row.annualCoupon = '--';
+        row.issuePrice = '--';
+        row.strikePrice = '--';
+        row.knockOutPrice = '--';
+        row.knockOutMethod = '--';
+        row.observeFreq = '--';
+    }
+    return row;
+}
+
+function fmtOrderCell(v) {
+    return v != null && v !== '' ? v : '--';
+}
+
+function renderOrderRowCells(o) {
+    const r = getListRowData(o);
+    return `
+            <td>${fmtOrderCell(r.orderNo)}</td>
+            <td>${fmtOrderCell(r.tradeDate)}</td>
+            <td>${fmtOrderCell(r.issueDate)}</td>
+            <td>${fmtOrderCell(r.isin)}</td>
+            <td>${fmtOrderCell(r.submitTime)}</td>
+            <td>${fmtOrderCell(r.apiOrderId)}</td>
+            <td>${fmtOrderCell(r.tradeAccount)}</td>
+            <td>${fmtOrderCell(r.clientNameCn)}</td>
+            <td>${fmtOrderCell(r.clientNameEn)}</td>
+            <td>${fmtOrderCell(r.issuer)}</td>
+            <td>${fmtOrderCell(r.product)}</td>
+            <td>${fmtOrderCell(r.underlying)}</td>
+            <td>${fmtOrderCell(r.issuePrice)}</td>
+            <td>${fmtOrderCell(r.tenor)}</td>
+            <td>${fmtOrderCell(r.annualCoupon)}</td>
+            <td>${fmtOrderCell(r.strikePrice)}</td>
+            <td>${fmtOrderCell(r.knockOutPrice)}</td>
+            <td>${fmtOrderCell(r.knockOutMethod)}</td>
+            <td>${fmtOrderCell(r.observeFreq)}</td>
+            <td>${fmtOrderCell(r.investAmountDisplay)}</td>
+            <td>${fmtOrderCell(r.orderMethod)}</td>
+            <td>${fmtOrderCell(r.easyConnectId)}</td>
+            <td>${fmtOrderCell(r.extramileId)}</td>
+            <td>${fmtOrderCell(r.orderSource)}</td>
+            <td>${fmtOrderCell(r.orderType)}</td>
+            <td>${fmtOrderCell(r.isFrozen)}</td>`;
+}
+
+/** 订单概览列表：EasyConnect / Extramile 前置，无提交时间 / 交易日 / ISIN */
+function renderOrderOverviewRowCells(o) {
+    const r = getListRowData(o);
+    return `
+            <td>${fmtOrderCell(r.orderNo)}</td>
+            <td>${fmtOrderCell(r.easyConnectId)}</td>
+            <td>${fmtOrderCell(r.extramileId)}</td>
+            <td>${fmtOrderCell(r.issueDate)}</td>
+            <td>${fmtOrderCell(r.apiOrderId)}</td>
+            <td>${fmtOrderCell(r.tradeAccount)}</td>
+            <td>${fmtOrderCell(r.clientNameCn)}</td>
+            <td>${fmtOrderCell(r.clientNameEn)}</td>
+            <td>${fmtOrderCell(r.issuer)}</td>
+            <td>${fmtOrderCell(r.product)}</td>
+            <td>${fmtOrderCell(r.underlying)}</td>
+            <td>${fmtOrderCell(r.issuePrice)}</td>
+            <td>${fmtOrderCell(r.tenor)}</td>
+            <td>${fmtOrderCell(r.annualCoupon)}</td>
+            <td>${fmtOrderCell(r.strikePrice)}</td>
+            <td>${fmtOrderCell(r.knockOutPrice)}</td>
+            <td>${fmtOrderCell(r.knockOutMethod)}</td>
+            <td>${fmtOrderCell(r.observeFreq)}</td>
+            <td>${fmtOrderCell(r.investAmountDisplay)}</td>
+            <td>${fmtOrderCell(r.orderMethod)}</td>
+            <td>${fmtOrderCell(r.orderSource)}</td>
+            <td>${fmtOrderCell(r.orderType)}</td>
+            <td>${fmtOrderCell(r.isFrozen)}</td>`;
+}
+
+let filterExpanded = false;
+let filterExpandedOv = false;
+let currentOrderId = null;
+
+const PAGE_TITLES = {
+    'order-list': '订单办理',
+    'order-overview': '订单概览',
+    'order-detail': '订单详情'
+};
+
+function updateSidebarNav(pageId) {
+    document.querySelectorAll('[data-nav]').forEach(el => {
+        el.classList.toggle('active', el.dataset.nav === pageId);
+    });
+}
+
+function toggleNav(el) {
+    const arrow = el.querySelector('.nav-arrow');
+    const sub = el.nextElementSibling;
+    if (sub && sub.classList.contains('nav-sub-menu')) {
+        sub.classList.toggle('hidden');
+        if (arrow) arrow.classList.toggle('open');
+    }
+}
+
+function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast success show';
+    setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function switchPage(pageId, options = {}) {
+    document.querySelectorAll('.page-view').forEach(v => v.classList.remove('active'));
+    const view = document.getElementById('view-' + pageId);
+    if (view) view.classList.add('active');
+
+    updateSidebarNav(pageId);
+
+    let tab = document.querySelector(`.page-tab[data-page="${pageId}"]`);
+    if (!tab && pageId === 'order-detail') {
+        const tabs = document.getElementById('pageTabs');
+        tab = document.createElement('div');
+        tab.className = 'page-tab';
+        tab.dataset.page = pageId;
+        tab.innerHTML = `${PAGE_TITLES[pageId]}<span class="close-tab" onclick="closeTab(event,'${pageId}')">×</span>`;
+        tab.onclick = (e) => { if (!e.target.classList.contains('close-tab')) switchPage(pageId, { orderId: currentOrderId }); };
+        tabs.appendChild(tab);
+    }
+    document.querySelectorAll('.page-tab').forEach(t => t.classList.remove('active'));
+    if (tab) tab.classList.add('active');
+
+    if (pageId === 'order-list') renderOrderList();
+    if (pageId === 'order-overview') renderOrderOverview();
+    if (pageId === 'order-detail') {
+        if (options.orderId) renderOrderDetail(options.orderId);
+        else if (currentOrderId) renderOrderDetail(currentOrderId);
+    }
+}
+
+function closeTab(e, pageId) {
+    e.stopPropagation();
+    const tab = document.querySelector(`.page-tab[data-page="${pageId}"]`);
+    if (tab) tab.remove();
+    if (pageId === 'order-detail') switchPage(currentOverviewContext || 'order-list');
+}
+
+let currentOverviewContext = 'order-list';
+
+function toggleFilterExpandOv() {
+    filterExpandedOv = !filterExpandedOv;
+    document.querySelectorAll('.filter-expand-ov').forEach(el => {
+        el.classList.toggle('hidden', !filterExpandedOv);
+    });
+    const btn = document.getElementById('btnToggleFilterOv');
+    btn.textContent = filterExpandedOv ? '▲' : '▼';
+    btn.title = filterExpandedOv ? '收起' : '展开';
+}
+
+function resetOverviewFilters() {
+    ['TradeAccount','ClientCn','ClientEn','OrderNo','Product','Status','OrderType',
+     'SubmitStart','SubmitEnd','ApiOrderId','Underlying','Isin'
+    ].forEach(field => {
+        const el = document.getElementById('ov' + field);
+        if (el) el.value = '';
+    });
+    renderOrderOverview();
+}
+
+function toggleFilterExpand() {
+    filterExpanded = !filterExpanded;
+    document.querySelectorAll('.filter-expand').forEach(el => {
+        el.classList.toggle('hidden', !filterExpanded);
+    });
+    const btn = document.getElementById('btnToggleFilter');
+    btn.textContent = filterExpanded ? '▲' : '▼';
+    btn.title = filterExpanded ? '收起' : '展开';
+}
+
+function resetFilters() {
+    ['fTradeAccount','fClientCn','fClientEn','fOrderNo','fProduct','fStatus','fOrderType',
+     'fTradeDate','fSubmitStart','fSubmitEnd','fApiOrderId','fUnderlying','fIsin','fIssueDate'
+    ].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+    });
+    renderOrderList();
+}
+
+function getFilteredOrders(prefix = 'f') {
+    const val = (field) => {
+        const el = document.getElementById(prefix + field);
+        return el ? el.value.trim() : '';
+    };
+    const f = {
+        tradeAccount: val('TradeAccount').toLowerCase(),
+        clientCn: val('ClientCn').toLowerCase(),
+        clientEn: val('ClientEn').toLowerCase(),
+        orderNo: val('OrderNo').toLowerCase(),
+        product: val('Product'),
+        status: val('Status'),
+        orderType: val('OrderType'),
+        tradeDate: prefix === 'ov' ? '' : val('TradeDate'),
+        submitStart: val('SubmitStart'),
+        submitEnd: val('SubmitEnd'),
+        apiOrderId: val('ApiOrderId').toLowerCase(),
+        underlying: val('Underlying').toLowerCase(),
+        isin: val('Isin').toLowerCase(),
+        issueDate: prefix === 'ov' ? '' : val('IssueDate')
+    };
+
+    return ORDERS.filter(o => {
+        if (f.tradeAccount && !(o.tradeAccount || '').toLowerCase().includes(f.tradeAccount)) return false;
+        if (f.clientCn && !(o.clientNameCn || '').toLowerCase().includes(f.clientCn)) return false;
+        if (f.clientEn && !(o.clientNameEn || '').toLowerCase().includes(f.clientEn)) return false;
+        if (f.orderNo && !(o.orderNo || '').toLowerCase().includes(f.orderNo)) return false;
+        if (f.product && o.product !== f.product) return false;
+        if (f.status && o.status !== f.status) return false;
+        if (f.tradeDate && o.tradeDate !== f.tradeDate) return false;
+        if (f.isin && !(o.isin || '').toLowerCase().includes(f.isin)) return false;
+        if (f.issueDate && o.issueDate !== f.issueDate) return false;
+        return true;
+    });
+}
+
+function renderOrdersTable(bodyId, countId, prefix) {
+    const list = getFilteredOrders(prefix);
+    const tbody = document.getElementById(bodyId);
+    tbody.innerHTML = list.map(o => {
+        const canEdit = o.status === '已成交';
+        const action = canEdit
+            ? `<button class="btn btn-link" onclick="viewOrderDetail(${o.id})">编辑</button>`
+            : `<span style="color:#ccc;">--</span>`;
+        return `
+        <tr>
+            <td><input type="checkbox" class="row-check"></td>
+            ${renderOrderRowCells(o)}
+            <td><span class="${o.status === '已成交' ? 'status-done' : ''}">${o.status}</span></td>
+            <td>${action}</td>
+        </tr>`;
+    }).join('') || '<tr><td colspan="29" class="table-empty">暂无数据</td></tr>';
+
+    document.getElementById(countId).textContent = `共 ${list.length} 条记录  第 1/${Math.max(1, Math.ceil(list.length / 10))} 页`;
+}
+
+function renderOrderList() {
+    renderOrdersTable('orderListBody', 'orderListCount', 'f');
+}
+
+function renderOrderOverview() {
+    const list = getFilteredOrders('ov');
+    const tbody = document.getElementById('orderOverviewBody');
+    tbody.innerHTML = list.map(o => {
+        const canEdit = o.status === '已成交';
+        const action = canEdit
+            ? `<button class="btn btn-link" onclick="viewOrderDetail(${o.id})">编辑</button>`
+            : `<span style="color:#ccc;">--</span>`;
+        return `
+        <tr>
+            <td><input type="checkbox" class="row-check"></td>
+            ${renderOrderOverviewRowCells(o)}
+            <td><span class="${o.status === '已成交' ? 'status-done' : ''}">${o.status}</span></td>
+            <td>${action}</td>
+        </tr>`;
+    }).join('') || '<tr><td colspan="26" class="table-empty">暂无数据</td></tr>';
+
+    document.getElementById('orderOverviewCount').textContent = `共 ${list.length} 条记录  第 1/${Math.max(1, Math.ceil(list.length / 10))} 页`;
+}
+
+function toggleCheckAll(el, tbodyId) {
+    document.querySelectorAll(`#${tbodyId} .row-check`).forEach(c => { c.checked = el.checked; });
+}
+
+function viewOrderDetail(orderId) {
+    const activeView = document.querySelector('.page-view.active');
+    if (activeView && activeView.id === 'view-order-overview') {
+        currentOverviewContext = 'order-overview';
+    } else {
+        currentOverviewContext = 'order-list';
+    }
+    switchPage('order-detail', { orderId });
+}
+
+function switchDetailTab(tabId) {
+    document.querySelectorAll('.detail-sub-tab').forEach(t => {
+        t.classList.toggle('active', t.dataset.tab === tabId);
+    });
+    document.querySelectorAll('.detail-tab-panel').forEach(p => {
+        p.classList.toggle('active', p.id === 'tab-' + tabId);
+    });
+}
+
+function sortTermsByPlatformOrder(terms) {
+    const PLATFORM_ORDER = [
+        '产品', '发行商', 'ISIN', '标的', '期限', '货币', '年化票息',
+        '敲出方式', '敲入方式', '敲入价', '执行价', '敲出价', '票面价格', '观察频率', '交割周期'
+    ];
+    const LABEL_TO_KEY = {
+        '产品': '产品',
+        '发行商': '发行商', '发行商/交易对手方': '发行商',
+        'ISIN': 'ISIN', 'ISIN / 交易编码': 'ISIN',
+        '标的': '标的',
+        '期限': '期限', '期限 (月)': '期限',
+        '货币': '货币',
+        '年化票息': '年化票息', '有条件票息 (年化) (%)': '年化票息',
+        '敲出方式': '敲出方式',
+        '敲入方式': '敲入方式',
+        '敲入价': '敲入价', '敲入价 (%)': '敲入价',
+        '执行价': '执行价', '执行价 (%)': '执行价',
+        '敲出价': '敲出价', '敲出价 (%)': '敲出价',
+        '票面价格': '票面价格', '票面价格 (%)': '票面价格',
+        '观察频率': '观察频率', '观察频率 (月)': '观察频率',
+        '交割周期': '交割周期'
+    };
+    const EXTRA_ORDER = [
+        '一般/杠杆', '杠杆率 (%)', '保证期限 (月)', '保证期限', '独立保证金 (%)',
+        '敲出每期递减 (%)', '价差 (%)', '价差 (bp)', '发行日', '最终定价日', '到期日',
+        '交割频率', '敲出交割周期', '保证天数', '总天数', '发行模式',
+        '买入价格 (%)', '看跌期权 (%)', '买入看涨期权执行价 (%)', '卖出看涨期权执行价 (%)',
+        '最低赎回百分比 (%)', '参与率 (%)', '交割时间类型', '收益条款', '备注说明'
+    ];
+    const filtered = (terms || []).filter(([k]) => k !== '发行商参考编号');
+    return filtered.slice().sort((a, b) => {
+        const keyA = LABEL_TO_KEY[a[0]] || a[0];
+        const keyB = LABEL_TO_KEY[b[0]] || b[0];
+        const idxA = PLATFORM_ORDER.indexOf(keyA);
+        const idxB = PLATFORM_ORDER.indexOf(keyB);
+        if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+        if (idxA !== -1) return -1;
+        if (idxB !== -1) return 1;
+        const extraA = EXTRA_ORDER.indexOf(a[0]);
+        const extraB = EXTRA_ORDER.indexOf(b[0]);
+        if (extraA !== -1 && extraB !== -1) return extraA - extraB;
+        if (extraA !== -1) return -1;
+        if (extraB !== -1) return 1;
+        return 0;
+    });
+}
+
+function formatDisplayDate(d) {
+    if (!d) return '--';
+    return String(d).replace(/-/g, '/');
+}
+
+function applyProductTermsOrder(terms, product) {
+    // DRAN / Others：按同步字段顺序展示，不做平台通用排序
+    if (product === 'DRAN' || product === 'Others') {
+        return (terms || []).slice();
+    }
+    const sorted = sortTermsByPlatformOrder(terms);
+    if (!['AQ', 'DQ', 'Step-down SCN'].includes(product)) return sorted;
+    const productTerm = sorted.find(([k]) => k === '产品');
+    const leverageTerm = sorted.find(([k]) => k === '一般/杠杆');
+    const ratioTerm = product === 'Step-down SCN' ? sorted.find(([k]) => k === '杠杆率 (%)') : null;
+    const rest = sorted.filter(([k]) => k !== '产品' && k !== '一般/杠杆' && k !== '杠杆率 (%)');
+    const result = [];
+    if (productTerm) result.push(productTerm);
+    if (leverageTerm) result.push(leverageTerm);
+    if (ratioTerm) result.push(ratioTerm);
+    return result.concat(rest);
+}
+
+function renderTermsCol(o) {
+    const sortedTerms = applyProductTermsOrder(o.terms, o.product);
+    return `
+        <div>
+            <div class="sub-col-title">条款</div>
+            <div class="detail-kv-list">
+                ${sortedTerms.map(([k, v]) => `
+                    <div class="detail-kv-row">
+                        <div class="detail-kv-label">${k}</div>
+                        <div class="detail-kv-value">${v}</div>
+                    </div>
+                `).join('')}
+            </div>
+        </div>`;
+}
+
+function renderOrderInfoCol(o) {
+    const isAqDq = o.product === 'AQ' || o.product === 'DQ';
+    const isDran = o.product === 'DRAN';
+    const custodianSelect = `
+                    <div class="detail-right-item">
+                    <div class="detail-right-label">托管方</div>
+                    <div class="detail-right-value">
+                        <select class="form-select" disabled>
+                            <option selected>${o.custodian || 'BOC'}</option>
+                        </select>
+                    </div>
+                </div>`;
+    let gridHtml;
+    if (isAqDq) {
+        gridHtml = `
+            <div class="detail-right-grid">
+                <div class="detail-right-item">
+                    <div class="detail-right-label">每天股数</div>
+                    <div class="detail-right-value">${o.dailyShares || '--'}</div>
+                </div>
+                <div class="detail-right-item">
+                    <div class="detail-right-label">下单方式</div>
+                    <div class="detail-right-value">${o.orderMethod || '--'}</div>
+                </div>
+                <div class="detail-right-item">
+                    <div class="detail-right-label">买方费用</div>
+                    <div class="detail-right-value">${o.buyerFee || '--'}</div>
+                </div>
+            </div>`;
+    } else if (isDran) {
+        gridHtml = `
+            <div class="detail-right-grid">
+                <div class="detail-right-item">
+                    <div class="detail-right-label">投资金额</div>
+                    <div class="detail-right-value">${fmtMoneyDisplay(o.investAmount)}</div>
+                </div>
+                <div class="detail-right-item">
+                    <div class="detail-right-label">下单方式</div>
+                    <div class="detail-right-value">${o.orderMethod || '--'}</div>
+                </div>
+                <div class="detail-right-item">
+                    <div class="detail-right-label">票据面额</div>
+                    <div class="detail-right-value">${fmtMoneyDisplay(o.noteFaceValue)}</div>
+                </div>
+                <div class="detail-right-item">
+                    <div class="detail-right-label">托管方价格</div>
+                    <div class="detail-right-value">${o.custodianPrice || '--'}</div>
+                </div>
+                <div class="detail-right-item">
+                    <div class="detail-right-label">终端客户价格</div>
+                    <div class="detail-right-value">${o.terminalPrice || '--'}</div>
+                </div>
+                ${custodianSelect}
+            </div>`;
+    } else {
+        // ELN / Step-down SCN / Booster / WRA / Others：托管方价格后增加托管方
+        gridHtml = `
+            <div class="detail-right-grid">
+                <div class="detail-right-item">
+                    <div class="detail-right-label">投资金额</div>
+                    <div class="detail-right-value">${fmtMoneyDisplay(o.investAmount)}</div>
+                </div>
+                <div class="detail-right-item">
+                    <div class="detail-right-label">票据面额</div>
+                    <div class="detail-right-value">${fmtMoneyDisplay(o.noteFaceValue)}</div>
+                </div>
+                <div class="detail-right-item">
+                    <div class="detail-right-label">下单方式</div>
+                    <div class="detail-right-value">${o.orderMethod || '--'}</div>
+                </div>
+                <div class="detail-right-item">
+                    <div class="detail-right-label">冻结金额</div>
+                    <div class="detail-right-value">${o.frozenAmount || '--'}</div>
+                </div>
+                <div class="detail-right-item">
+                    <div class="detail-right-label">终端客户价格</div>
+                    <div class="detail-right-value">${o.terminalPrice || '--'}</div>
+                </div>
+                <div class="detail-right-item">
+                    <div class="detail-right-label">托管方价格</div>
+                    <div class="detail-right-value">${o.custodianPrice || '--'}</div>
+                </div>
+                ${custodianSelect}
+            </div>`;
+    }
+
+    return `
+        <div>
+            <div class="sub-col-title">下单信息</div>
+            ${gridHtml}
+            <div style="font-size:13px;color:#666;margin:16px 0 8px;">内部查询文件</div>
+            <div class="upload-box">
+                <div class="upload-icon">+</div>
+                <div>点击上传</div>
+                <div style="font-size:12px;margin-top:4px;">支持.eml、.msg格式</div>
+            </div>
+        </div>`;
+}
+
+/** 成交结果价格字段 ↔ 条款字段：进场价格默认展示；执行/敲入/敲出有对应条款才展示 */
+const EXEC_PRICE_TERM_KEYS = {
+    '进场价格': null, // 进场价格始终展示
+    '执行价格': ['执行价'],
+    '敲出价格': ['敲出价'],
+    '敲入价格': ['敲入价', '触发价格']
+};
+
+function shouldShowExecPrice(o, label) {
+    const keys = EXEC_PRICE_TERM_KEYS[label];
+    if (keys == null) return true;
+    return (o.terms || []).some(([k]) => keys.some(key => String(k).includes(key)));
+}
+
+function getExecPriceItems(p) {
+    if (p.entries && p.entries.length) return p.entries;
+    return [{ code: p.code || '', price: p.price, currency: p.currency, emptyInput: p.emptyInput }];
+}
+
+/** 进场 / 执行 / 敲出 / 敲入：统一为执行价格横向 price-cell 样式 */
+function renderExecPriceRow(p) {
+    const label = normalizeExecPriceLabel(p.label);
+    const items = getExecPriceItems(p);
+    return `
+        <div class="price-grid">
+            <div class="price-grid-title"><span class="required">*</span>${label}</div>
+            <div class="price-grid-row">
+                ${items.map(e => {
+                    const isEmpty = e.emptyInput || e.price === '' || e.price == null;
+                    let price;
+                    if (isEmpty) price = '';
+                    else if (e.price === '--') price = '--';
+                    else price = fmtDecimal2(e.price);
+                    return `
+                <div class="price-cell${p.muted ? ' muted' : ''}">
+                    <span>${e.code || ''}</span>
+                    <span>${price}</span>
+                    <span>${e.currency || ''}</span>
+                </div>`;
+                }).join('')}
+            </div>
+        </div>`;
+}
+
+function renderExecutionSection(o) {
+    const prices = (o.executionPrices || [])
+        .map(p => ({ ...p, label: normalizeExecPriceLabel(p.label) }))
+        .filter(p => shouldShowExecPrice(o, p.label));
+
+    const radioRow = `
+            <div class="form-row">
+                <div class="form-item">
+                    <label class="form-label">成交结果</label>
+                    <div class="radio-group">
+                        <label class="radio-item"><input type="radio" name="execResult_${o.id}" checked disabled> 已成交</label>
+                        <label class="radio-item"><input type="radio" name="execResult_${o.id}" disabled> 未成交</label>
+                    </div>
+                </div>
+            </div>`;
+
+    return `
+        <div class="detail-section">
+            <div class="section-title">
+                <div class="title-left"><span class="required">*</span>成交结果</div>
+            </div>
+            ${radioRow}
+            ${prices.map(renderExecPriceRow).join('')}
+        </div>`;
+}
+
+function renderConfirmationSection(o) {
+    const c = o.confirmation || {};
+    const isDranOrOthers = o.product === 'DRAN' || o.product === 'Others';
+    let dateFields = `
+        <div class="form-row">
+            <div class="form-item">
+                <label class="form-label">交易日</label>
+                <input class="form-input" value="${formatDisplayDate(c.tradeDate || o.tradeDate)}" readonly>
+            </div>
+            <div class="form-item">
+                <label class="form-label">发行日</label>
+                <input class="form-input" value="${formatDisplayDate(c.issueDate || o.issueDate)}" readonly>
+            </div>
+        </div>`;
+
+    if (c.lastObserveDate) {
+        dateFields += `
+        <div class="form-row">
+            <div class="form-item">
+                <label class="form-label">最后观察日</label>
+                <input class="form-input" value="${formatDisplayDate(c.lastObserveDate)}" readonly>
+            </div>
+            <div class="form-item">
+                <label class="form-label">最后结算日</label>
+                <input class="form-input" value="${formatDisplayDate(c.lastSettleDate)}" readonly>
+            </div>
+        </div>`;
+    }
+
+    if (c.observeDates && c.observeDates.length) {
+        dateFields += `
+        <div class="form-row">
+            <div class="form-item" style="flex:1 1 100%;">
+                <label class="form-label">观察日</label>
+                <div class="date-tags">${c.observeDates.map(d => `<span class="date-tag">${d.replace(/-/g, '/')}</span>`).join('')}</div>
+            </div>
+        </div>`;
+    }
+
+    if (c.settleDates && c.settleDates.length) {
+        const settleHint = o.product === 'WRA' ? '' : '<div class="hint-red">（结算日为观察结束日期后第2个交易日）</div>';
+        dateFields += `
+        <div class="form-row">
+            <div class="form-item" style="flex:1 1 100%;">
+                ${settleHint}
+                <label class="form-label">结算日</label>
+                <div class="date-tags">${c.settleDates.map(d => `<span class="date-tag">${d.replace(/-/g, '/')}</span>`).join('')}</div>
+            </div>
+        </div>`;
+    }
+
+    const showActualInvest = ['ELN', 'Step-down SCN', 'Booster', 'WRA'].includes(o.product) && c.actualInvestAmount != null;
+    const showCouponPerPeriod = ['Step-down SCN', 'WRA'].includes(o.product) && c.couponPerPeriod != null;
+    const amountBlock = (showActualInvest || showCouponPerPeriod) ? `
+        <div class="form-row">
+            ${showActualInvest ? `
+            <div class="form-item">
+                <label class="form-label">实际投资金额</label>
+                <div class="input-with-unit">
+                    <input class="form-input" value="${fmtDecimal2(c.actualInvestAmount)}" readonly>
+                    <span class="input-unit">${c.currencyCode || 'USD'}</span>
+                </div>
+            </div>` : ''}
+            ${showCouponPerPeriod ? `
+            <div class="form-item">
+                <label class="form-label">每期票息</label>
+                <div class="input-with-unit">
+                    <input class="form-input" value="${fmtDecimal2(c.couponPerPeriod)}" readonly>
+                    <span class="input-unit">${c.currencyCode || 'USD'}</span>
+                </div>
+            </div>` : ''}
+        </div>` : '';
+
+    let fileBlock = '';
+    if (c.hasFile) {
+        if (c.fileStyle === 'attach' || isDranOrOthers) {
+            fileBlock = `
+        <div class="form-row">
+            <div class="form-item" style="flex:1 1 100%;">
+                <label class="form-label">相关文件</label>
+                <div class="file-attach-row">
+                    <span class="file-attach-icon">📄</span>
+                    <span class="file-attach-name">${c.fileName || 'TS.pdf'}</span>
+                    <div class="file-attach-actions">
+                        <span title="查看">👁</span>
+                        <span title="下载">⬇</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary">编辑</button></div>`;
+        } else {
+            fileBlock = `
+        <div class="form-row">
+            <div class="form-item">
+                <label class="form-label">相关文件</label>
+                <div class="file-card">
+                    <span class="file-card-badge">已上传</span>
+                    <div class="file-card-icon">📄</div>
+                    <div class="file-card-name">${c.fileName || 'Termsheet...'}</div>
+                    <div class="file-card-time">${o.submitTime}</div>
+                </div>
+            </div>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary">编辑</button></div>`;
+        }
+    }
+
+    // DRAN / Others：含订单 ISIN；文件区可用附件样式
+    const isinRow = `
+            <div class="form-row">
+                <div class="form-item">
+                    <label class="form-label"><span class="required">*</span>订单ISIN</label>
+                    <input class="form-input" value="${o.isin || ''}" readonly placeholder="请输入">
+                </div>
+            </div>`;
+
+    return `
+        <div class="detail-section">
+            <div class="section-title">
+                <div class="title-left"><span class="required">*</span>成交确认信</div>
+            </div>
+            ${isinRow}
+            ${dateFields}
+            ${amountBlock}
+            ${fileBlock}
+        </div>`;
+}
+
+function renderBosSection(o) {
+    return `
+        <div class="detail-section">
+            <div class="section-title">
+                <div class="title-left"><span class="required">*</span>买入记账信息</div>
+            </div>
+            <div class="bos-panel">
+                <div class="bos-row">
+                    <div>
+                        <div class="bos-account-label"><span class="required">*</span>交易账号（上手方）</div>
+                        <input class="bos-account-input" value="${o.bosUpperAccount}" readonly>
+                        <div class="bos-account-name">${o.bosUpperName}</div>
+                    </div>
+                    <div>
+                        <div class="bos-price-label"><span class="required">*</span>价格</div>
+                        <input class="bos-price-input" value="${fmtDecimal2(o.bosUpperPrice)}" readonly>
+                    </div>
+                </div>
+                <div class="bos-row">
+                    <div>
+                        <div class="bos-account-label"><span class="required">*</span>client account</div>
+                        <input class="bos-account-input" value="${o.bosClientAccount}" readonly>
+                        <div class="bos-account-name">${o.bosClientName}</div>
+                    </div>
+                    <div>
+                        <div class="bos-price-label"><span class="required">*</span>价格</div>
+                        <input class="bos-price-input" value="${fmtDecimal2(o.bosClientPrice)}" readonly>
+                    </div>
+                </div>
+            </div>
+            <div class="form-actions"><button class="btn btn-primary">编辑</button></div>
+        </div>`;
+}
+
+function renderOrderDetail(orderId) {
+    currentOrderId = orderId;
+    const o = ORDERS.find(x => x.id === orderId);
+    if (!o) return;
+
+    // 操作记录
+    const opBody = document.getElementById('operationTableBody');
+    const ops = o.operations || [];
+    opBody.innerHTML = ops.length
+        ? ops.map(r => `<tr><td>${r.time}</td><td>${r.content}</td><td>${r.operator}</td></tr>`).join('')
+        : '<tr><td colspan="3" class="table-empty">暂无数据</td></tr>';
+
+    // 流程信息保持空态
+    document.getElementById('processTableBody').innerHTML =
+        '<tr><td colspan="6" class="table-empty">暂无数据</td></tr>';
+
+    // 订单信息
+    document.getElementById('orderInfoContent').innerHTML = `
+        <!-- 基本信息 -->
+        <div class="detail-section">
+            <div class="section-title">
+                <div class="title-left"><span class="required">*</span>基本信息</div>
+                <button class="btn btn-primary" style="height:28px;font-size:12px;">导出BOS记账</button>
+            </div>
+            <table class="info-table">
+                <tr>
+                    <td class="label-cell">订单号</td><td class="value-cell">${o.orderNo}</td>
+                    <td class="label-cell">EasyConnect询价ID</td><td class="value-cell">${o.easyConnectId || '--'}</td>
+                    <td class="label-cell">Extramile询价ID</td><td class="value-cell">${o.extramileId || '--'}</td>
+                </tr>
+                <tr>
+                    <td class="label-cell">提交时间</td><td class="value-cell">${o.submitTime}</td>
+                    <td class="label-cell">客户姓名/公司名称（中文）</td><td class="value-cell">${o.clientNameCn || '--'}</td>
+                    <td class="label-cell">客户姓名/公司名称（英文）</td><td class="value-cell">${o.clientNameEn || '--'}</td>
+                </tr>
+                <tr>
+                    <td class="label-cell">交易账号</td><td class="value-cell">${o.tradeAccount || '--'}</td>
+                    <td class="label-cell">证件号</td><td class="value-cell">${o.idNo || '--'}</td>
+                    <td class="label-cell">手机号</td><td class="value-cell">${o.mobile || '--'}</td>
+                </tr>
+                <tr>
+                    <td class="label-cell">邮箱</td><td class="value-cell">${o.email || '--'}</td>
+                    <td class="label-cell">订单状态</td><td class="value-cell"><span class="status-done">${o.status}</span></td>
+                    <td class="label-cell">api orderID</td><td class="value-cell">${o.apiOrderId || '--'}</td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- 订单详情 -->
+        <div class="detail-section">
+            <div class="section-title">
+                <div class="title-left"><span class="required">*</span>订单详情</div>
+            </div>
+            <div class="order-detail-layout">
+                ${renderTermsCol(o)}
+                ${renderOrderInfoCol(o)}
+            </div>
+        </div>
+
+        ${o.status === '已成交' ? `
+            ${renderExecutionSection(o)}
+            ${renderConfirmationSection(o)}
+            ${renderBosSection(o)}
+        ` : `
+            <div class="detail-section" style="color:#999;font-size:13px;padding:12px 0;">
+                订单未成交，成交结果、成交确认信、买入记账信息暂不展示。
+            </div>
+        `}
+    `;
+
+    switchDetailTab('order-info');
+}
+
+// ===== 导表 =====
+let pendingExportDownload = null;
+
+const BOS_PRODUCT_NAME_RULES = {
+    ELN: '发行商-EQUITY LINKED NOTE-标的（多个用+连接）-最后结算日（日月年）',
+    'Step-down SCN': '发行商-STEP-DOWN SCN-标的（多个用+连接）-有条件票息（年化）-最后结算日（日月年）',
+    AQ: '发行商-ACCUMULATOR NOTE-标的（多个用+连接）-最后结算日（日月年）',
+    DQ: '发行商-DECUMULATOR NOTE-标的（多个用+连接）-最后结算日（日月年）',
+    Booster: '发行商-BOOSTER-标的（多个用+连接）-最后结算日（日月年）',
+    WRA: '发行商-Worst of Range Accrual Note-标的（多个用+连接）-年化票息-最后结算日（日月年）',
+    DRAN: '发行商-DAILY RANGE ACCRUAL NOTE-标的（多个用+连接）-年化固定利息-最后结算日（日月年）',
+    Others: '发行商-Others-标的（多个用+连接）-年化票息-最后结算日（日月年）；无年化票息相关字段则跳过票息段'
+};
+
+function formatLastSettleDateDDMMYYYY(order) {
+    const c = order.confirmation || {};
+    let dateStr = c.lastSettleDate;
+    if (!dateStr && Array.isArray(c.settleDates) && c.settleDates.length) {
+        dateStr = c.settleDates[c.settleDates.length - 1];
+    }
+    if (!dateStr) return '--';
+    const [y, m, d] = dateStr.split('-');
+    return `${d}${m}${y}`;
+}
+
+function formatUnderlyingsPlus(underlying) {
+    if (!underlying) return '--';
+    return String(underlying).split(/[,，+/|]/).map(s => s.trim()).filter(Boolean).join('+');
+}
+
+/** Others BOS name：有年化票息相关字段才带入；否则跳过票息段 */
+function getOthersAnnualCouponForBos(order) {
+    const candidates = [
+        order.annualCoupon,
+        order.annualFixedRate,
+        order.conditionalCoupon
+    ];
+    for (const v of candidates) {
+        if (v != null && String(v).trim() !== '' && String(v).trim() !== '--') {
+            return String(v).trim();
+        }
+    }
+    // 从条款中查找年化票息相关字段
+    const terms = order.terms || [];
+    for (const [k, v] of terms) {
+        if (/年化票息|年化固定利率|年化固定利息|有条件票息/.test(String(k)) && v != null && String(v).trim() !== '' && String(v).trim() !== '--') {
+            return String(v).trim();
+        }
+    }
+    // 其他条款聚合文本中是否含年化票息相关
+    const other = terms.find(([k]) => k === '其他条款');
+    if (other && /年化票息|年化固定利率|年化固定利息|有条件票息/.test(String(other[1] || ''))) {
+        const m = String(other[1]).match(/(?:年化票息|年化固定利率|年化固定利息|有条件票息)[^:：]*[:：]\s*([^；;]+)/);
+        if (m && m[1] && m[1].trim() !== '--') return m[1].trim();
+    }
+    return null;
+}
+
+function buildBosProductName(order) {
+    const issuer = order.issuer || '--';
+    const ul = formatUnderlyingsPlus(order.underlying);
+    const settle = formatLastSettleDateDDMMYYYY(order);
+    switch (order.product) {
+        case 'ELN':
+            return `${issuer}-EQUITY LINKED NOTE-${ul}-${settle}`;
+        case 'Step-down SCN': {
+            const coupon = order.conditionalCoupon || '--';
+            return `${issuer}-STEP-DOWN SCN-${ul}-${coupon}-${settle}`;
+        }
+        case 'AQ':
+            return `${issuer}-ACCUMULATOR NOTE-${ul}-${settle}`;
+        case 'DQ':
+            return `${issuer}-DECUMULATOR NOTE-${ul}-${settle}`;
+        case 'Booster':
+            return `${issuer}-BOOSTER-${ul}-${settle}`;
+        case 'WRA': {
+            const coupon = order.annualCoupon || '--';
+            return `${issuer}-Worst of Range Accrual Note-${ul}-${coupon}-${settle}`;
+        }
+        case 'DRAN': {
+            const rate = order.annualFixedRate || order.annualCoupon || '--';
+            return `${issuer}-DAILY RANGE ACCRUAL NOTE-${ul}-${rate}-${settle}`;
+        }
+        case 'Others': {
+            const coupon = getOthersAnnualCouponForBos(order);
+            return coupon
+                ? `${issuer}-Others-${ul}-${coupon}-${settle}`
+                : `${issuer}-Others-${ul}-${settle}`;
+        }
+        default:
+            return `${issuer}-${order.product}-${ul}-${settle}`;
+    }
+}
+
+function getExportOrders(context) {
+    const tbodyId = context === 'overview' ? 'orderOverviewBody' : 'orderListBody';
+    const prefix = context === 'overview' ? 'ov' : 'f';
+    const list = getFilteredOrders(prefix);
+    const checks = document.querySelectorAll(`#${tbodyId} .row-check:checked`);
+    if (!checks.length) return list;
+    const rows = Array.from(document.querySelectorAll(`#${tbodyId} tr`));
+    const selected = [];
+    checks.forEach(chk => {
+        const idx = rows.indexOf(chk.closest('tr'));
+        if (idx >= 0 && list[idx]) selected.push(list[idx]);
+    });
+    return selected.length ? selected : list;
+}
+
+function openExportModal(title, bodyHtml, downloadFn) {
+    document.getElementById('exportModalTitle').textContent = title;
+    document.getElementById('exportModalBody').innerHTML = bodyHtml;
+    pendingExportDownload = downloadFn || null;
+    document.getElementById('exportModalConfirmBtn').style.display = downloadFn ? 'inline-block' : 'none';
+    document.getElementById('exportModalMask').classList.add('show');
+}
+
+function closeExportModal(event) {
+    if (event && event.target !== event.currentTarget) return;
+    document.getElementById('exportModalMask').classList.remove('show');
+    pendingExportDownload = null;
+}
+
+function confirmExportDownload() {
+    if (typeof pendingExportDownload === 'function') pendingExportDownload();
+    closeExportModal();
+    showToast('文件已生成并开始下载（Demo）');
+}
+
+function downloadTextFile(filename, content) {
+    const blob = new Blob(['\ufeff' + content], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(link.href);
+}
+
+function csvEscape(v) {
+    const s = v == null || v === '' ? '--' : String(v);
+    return s.includes(',') || s.includes('"') || s.includes('\n') ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function exportBosAccounting(context) {
+    const orders = getExportOrders(context);
+    openExportModal(
+        '导出 BOS 记账',
+        `<div class="export-modal-desc">复用现网导出 BOS 记账逻辑与行结构；纳入 ELN、Step-down SCN、AQ、DQ、Booster、WRA、DRAN、Others 八种产品。除 AQ/DQ qty 公式外，其余字段与逻辑同现网。</div>
+         <ul style="margin:0 0 12px 18px;color:#555;">
+            <li><strong>AQ / DQ：</strong>qty = 进场价格 × 每天股数 × 总天数</li>
+            <li><strong>ELN、Step-down SCN、Booster、WRA、DRAN、Others：</strong>同现网取值逻辑</li>
+         </ul>
+         <p>已选 ${orders.length} 条订单（${orders.map(o => o.orderNo).join('、')}）</p>`,
+        null
+    );
+}
+
+function buildBocNameOfSecurities(order) {
+    const issuer = String(order.issuer || '').replace(/\*/g, '').toUpperCase();
+    const parts = String(order.underlying || '')
+        .split(/[,，+/|]/)
+        .map(s => s.trim())
+        .filter(Boolean)
+        .map(s => s.toUpperCase());
+    const typeToken = order.product === 'DRAN'
+        ? 'DAILY RANGE ACCRUAL NOTE'
+        : (order.product === 'Others' ? 'Others' : order.product);
+    const prefix = issuer + typeToken;
+    const maxLen = 35;
+    if (!parts.length) return prefix.slice(0, maxLen);
+    let result = prefix;
+    for (let i = 0; i < parts.length; i++) {
+        const candidate = result + parts[i];
+        if (candidate.length > maxLen) {
+            if (i === 0) return candidate.slice(0, maxLen);
+            return result;
+        }
+        result = candidate + (i < parts.length - 1 ? '+' : '');
+        if (result.length > maxLen) {
+            // trailing + caused overflow — drop it and stop at previous underlying
+            return result.slice(0, result.lastIndexOf('+') >= 0 ? result.lastIndexOf('+') : maxLen);
+        }
+    }
+    return result;
+}
+
+function exportBocSettlement(context) {
+    const orders = getExportOrders(context);
+    const nameRows = orders
+        .filter(o => o.product === 'DRAN' || o.product === 'Others')
+        .map(o => `<tr><td>${fmtOrderCell(o.orderNo)}</td><td>${fmtOrderCell(o.product)}</td><td class="export-name-cell">${buildBocNameOfSecurities(o)}</td></tr>`)
+        .join('');
+    openExportModal(
+        '导出 BOC 交收',
+        `<div class="export-modal-desc">复用现网导出 BOC 交收逻辑；纳入 ELN、Step-down SCN、AQ、DQ、Booster、WRA、DRAN、Others 八种产品。除下列差异外，其余字段与逻辑同现网。</div>
+         <ul style="margin:0 0 12px 18px;color:#555;">
+            <li><strong>AQ / DQ：</strong>交收金額 = 进场价格 × 每天股数 × 总天数</li>
+            <li><strong>DRAN Name of Securities：</strong>大写发行商（无*）+DAILY RANGE ACCRUAL NOTE+大写标的（多个用+）；长度限制 35；显示不全以前一完整标的结尾，单个也放不下则截取</li>
+            <li><strong>Others Name of Securities：</strong>大写发行商（无*）+Others+大写标的（多个用+）；长度限制 35（截断规则同 DRAN）</li>
+            <li><strong>ELN、Step-down SCN、Booster、WRA：</strong>同现网取值逻辑</li>
+         </ul>
+         ${nameRows ? `<table class="export-preview-table"><thead><tr><th>订单号</th><th>产品</th><th>Name of Securities</th></tr></thead><tbody>${nameRows}</tbody></table>` : ''}
+         <p>已选 ${orders.length} 条订单（${orders.map(o => o.orderNo).join('、')}）</p>`,
+        null
+    );
+}
+
+function exportBosProduct(context) {
+    const orders = getExportOrders(context);
+    if (!orders.length) {
+        showToast('暂无可导出订单');
+        return;
+    }
+    const rows = orders.map(o => `
+        <tr>
+            <td>${fmtOrderCell(o.orderNo)}</td>
+            <td>${fmtOrderCell(o.product)}</td>
+            <td class="export-name-cell">${buildBosProductName(o)}</td>
+            <td>${fmtOrderCell(o.isin)}</td>
+            <td>${fmtOrderCell(o.tradeAccount)}</td>
+            <td>${fmtOrderCell(o.issueDate)}</td>
+            <td>${fmtOrderCell(o.investAmountDisplay)}</td>
+        </tr>`).join('');
+    const ruleList = Object.entries(BOS_PRODUCT_NAME_RULES).map(([p, rule]) => `<li><strong>${p}</strong>：${rule}</li>`).join('');
+    const csvRows = [
+        ['订单号', '产品', '产品name', 'ISIN', '交易账号', '发行日', '投资金额'],
+        ...orders.map(o => [o.orderNo, o.product, buildBosProductName(o), o.isin, o.tradeAccount, o.issueDate, o.investAmountDisplay])
+    ];
+    openExportModal(
+        '导出 BOS 产品',
+        `<div class="export-modal-desc">八种产品 <strong>产品 name</strong> 命名规则如下；除产品 name 外，其余导出字段与逻辑同现网：</div>
+         <ul style="margin:0 0 12px 18px;color:#555;">${ruleList}</ul>
+         <table class="export-preview-table">
+            <thead><tr><th>订单号</th><th>产品</th><th>产品name</th><th>ISIN</th><th>交易账号</th><th>发行日</th><th>投资金额</th></tr></thead>
+            <tbody>${rows}</tbody>
+         </table>`,
+        () => downloadTextFile('BOS产品导出.csv', csvRows.map(r => r.map(csvEscape).join(',')).join('\n'))
+    );
+}
+
+const ORDER_LIST_EXPORT_HEADERS = [
+    '订单号', '交易日', '发行日', 'ISIN', '提交时间', 'api orderID', '交易账号',
+    '客户姓名/公司名称（中文）', '客户姓名/公司名称（英文）', '发行商', '产品', '标的',
+    '发行价', '期限', '年化票息(%)', '执行价(%)', '敲出价(%)', '敲出方式', '观察频率',
+    '投资金额', '下单方式', 'EasyConnect询价ID', 'Extramile询价ID', '订单来源', '订单类型', '是否已冻结', '状态'
+];
+
+const ORDER_OVERVIEW_EXPORT_HEADERS = [
+    '订单号', 'EasyConnect询价ID', 'Extramile询价ID', '发行日', 'api orderID', '交易账号',
+    '客户姓名/公司名称（中文）', '客户姓名/公司名称（英文）', '发行商', '产品', '标的',
+    '发行价', '期限', '年化票息(%)', '执行价(%)', '敲出价(%)', '敲出方式', '观察频率',
+    '投资金额', '下单方式', '订单来源', '订单类型', '是否已冻结', '状态'
+];
+
+function buildOrderListExportRow(o) {
+    const r = getListRowData(o);
+    return [
+        r.orderNo, r.tradeDate, r.issueDate, r.isin, r.submitTime, r.apiOrderId, r.tradeAccount,
+        r.clientNameCn, r.clientNameEn, r.issuer, r.product, r.underlying,
+        r.issuePrice, r.tenor, r.annualCoupon, r.strikePrice, r.knockOutPrice, r.knockOutMethod, r.observeFreq,
+        r.investAmountDisplay, r.orderMethod, r.easyConnectId, r.extramileId, r.orderSource, r.orderType, r.isFrozen, r.status
+    ];
+}
+
+function buildOrderOverviewExportRow(o) {
+    const r = getListRowData(o);
+    return [
+        r.orderNo, r.easyConnectId, r.extramileId, r.issueDate, r.apiOrderId, r.tradeAccount,
+        r.clientNameCn, r.clientNameEn, r.issuer, r.product, r.underlying,
+        r.issuePrice, r.tenor, r.annualCoupon, r.strikePrice, r.knockOutPrice, r.knockOutMethod, r.observeFreq,
+        r.investAmountDisplay, r.orderMethod, r.orderSource, r.orderType, r.isFrozen, r.status
+    ];
+}
+
+function exportOrders(context) {
+    const orders = getExportOrders(context);
+    if (!orders.length) {
+        showToast('暂无可导出订单');
+        return;
+    }
+    const isOverview = context === 'overview';
+    const headers = isOverview ? ORDER_OVERVIEW_EXPORT_HEADERS : ORDER_LIST_EXPORT_HEADERS;
+    const buildRow = isOverview ? buildOrderOverviewExportRow : buildOrderListExportRow;
+    const rows = orders.map(o => buildRow(o));
+    const previewHead = headers.slice(0, 8).map(h => `<th>${h}</th>`).join('');
+    const previewBody = orders.map(o => {
+        const cells = buildRow(o).slice(0, 8).map(v => `<td>${fmtOrderCell(v)}</td>`).join('');
+        return `<tr>${cells}</tr>`;
+    }).join('');
+    const csvContent = [headers, ...rows].map(r => r.map(csvEscape).join(',')).join('\n');
+    const title = isOverview ? '导出' : '导出订单';
+    const desc = isOverview
+        ? '订单概览【导出】与订单办理【导出订单】逻辑一致，支持 ELN / Step-down SCN / AQ / DQ / Booster / WRA / DRAN / Others 八种产品。'
+        : '沿用现网导出订单逻辑，本次新增 ELN / Step-down SCN / AQ / DQ / Booster / WRA / DRAN / Others 八种产品，列表字段按当前页面列结构导出。';
+    openExportModal(
+        title,
+        `<div class="export-modal-desc">${desc}</div>
+         <p>共 ${orders.length} 条记录</p>
+         <table class="export-preview-table">
+            <thead><tr>${previewHead}<th>…</th></tr></thead>
+            <tbody>${previewBody}</tbody>
+         </table>`,
+        () => downloadTextFile(isOverview ? '订单概览导出.csv' : '订单办理导出.csv', csvContent)
+    );
+}
+
+// 初始化
+renderOrderList();
+renderOrderOverview();
+updateSidebarNav('order-list');
+</script>
+</body>
+</html>
